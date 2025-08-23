@@ -42,5 +42,7 @@ namespace YifyApi.Models.Filters
         [Range(0, 500)]
         [SwaggerSchema("Minimum movie length.")]
         public int? MaxLength { get; set; }
+
+        public SortingFilter? SortingFilter { get; set; }
     }
 }

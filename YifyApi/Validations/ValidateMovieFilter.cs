@@ -1,8 +1,10 @@
-﻿using YifyApi.Models.Filters;
+﻿using YifyApi.Models.Constants;
+using YifyApi.Models.Filters;
 using YifyApi.Models.Transit.Request;
 using YifyApi.Models.Validations;
 using YifyCommon.Extensions;
 using YifyCommon.Models.Constants;
+using YifyCommon.Models.DataModels;
 
 namespace YifyApi.Validations
 {
@@ -21,6 +23,9 @@ namespace YifyApi.Validations
         private const int MAX_GENRES = 20;
         private const int MAX_TITLE_LENGTH = 200;
 
+        private const int MAX_SORTING_FIELDS = 5;
+        private readonly List<string> ACCEPTABLE_FIELDS = EnumExtensions.GetNames<MovieSortingFields>();
+
         private readonly string MIN_RATING_MESSAGE = $"Minimum rating should be {MIN_RATING}.";
         private readonly string MAX_RATING_MESSAGE = $"Maximum rating should be {MAX_RATING}.";
         private readonly string MIN_MAX_RATING_MESSAGE = $"Rating should be in range {MIN_RATING} to {MAX_RATING}.";
@@ -32,13 +37,17 @@ namespace YifyApi.Validations
         private readonly string MIN_LENGTH_MESSAGE = $"Minimum length should be {MIN_LENGTH}.";
         private readonly string MAX_LENGTH_MESSAGE = $"Maximum length should be {MAX_LENGTH}.";
         private readonly string MIN_MAX_LENGTH_MESSAGE = $"Length should be in range {MIN_LENGTH} to {MAX_LENGTH}.";
-        
+
         private readonly string MAX_LANGUAGES_MESSAGE = $"Maximum number of languages allowed is {MAX_LANGUAGES}.";
         private readonly string MAX_GENRES_MESSAGE = $"Maximum number of genres allowed is {MAX_GENRES}.";
         private readonly string MAX_TITLE_MESSAGE = $"Maximum length of title should be {MAX_TITLE_LENGTH}.";
+        private readonly string MAX_SORTING_FIELDS_MESSAGE = $"Maximum number of sorting fields allowed is {MAX_SORTING_FIELDS}.";
 
         private readonly string LANGUAGE_INVALID_MESSAGE = "Language {language} is invalid.";
         private readonly string GENRE_INVALID_MESSAGE = "Genre {genre} is invalid.";
+
+        private readonly string DATA_ORDERING_INVALID_MESSAGE = "Data Ordering {order} is invalid.";
+        private readonly string SORT_FIELDS_INVALID_MESSAGE = "Sort Field {field} is invalid.";
 
         private readonly MoviesRequestFilter _filter;
 
@@ -64,7 +73,7 @@ namespace YifyApi.Validations
                 result.Status = false;
             }
 
-            if (_filter.MinRating.HasValue 
+            if (_filter.MinRating.HasValue
                 && _filter.MaxRating.HasValue
                 && _filter.MinRating.Value > _filter.MaxRating.Value)
             {
@@ -121,7 +130,7 @@ namespace YifyApi.Validations
                 result.Status = false;
             }
 
-            var languages = EnumExtension.GetNames<MovieLanguage>("_","-");
+            var languages = EnumExtensions.GetNames<MovieLanguage>("_", "-");
             if (_filter.Languages != null)
             {
                 for (int i = 0; i < _filter.Languages.Length; ++i)
@@ -141,7 +150,7 @@ namespace YifyApi.Validations
                 result.Status = false;
             }
 
-            var genres = EnumExtension.GetNames<MovieGenre>("_","-");
+            var genres = EnumExtensions.GetNames<MovieGenre>("_", "-");
             if (_filter.Genres != null)
             {
                 for (int i = 0; i < _filter.Genres.Length; ++i)
@@ -159,6 +168,36 @@ namespace YifyApi.Validations
             {
                 result.Errors!.Add(MAX_TITLE_MESSAGE);
                 result.Status = false;
+            }
+
+            // Validate sorting criteria
+            if (_filter.SortingFilter != null)
+            {
+                var dataOrderings = EnumExtensions.GetNames<DataOrder>();
+                if (!string.IsNullOrWhiteSpace(_filter.SortingFilter.DataOrder)
+                    && !dataOrderings.Contains(_filter.SortingFilter.DataOrder))
+                {
+                    result.Errors!.Add(string.Format(DATA_ORDERING_INVALID_MESSAGE, _filter.SortingFilter.DataOrder));
+                    result.Status = false;
+                }
+
+                if (_filter.SortingFilter.Fields != null && _filter.SortingFilter.Fields.Length > MAX_SORTING_FIELDS)
+                {
+                    result.Errors!.Add(MAX_SORTING_FIELDS_MESSAGE);
+                    result.Status = false;
+                }
+
+                if (_filter.SortingFilter.Fields != null)
+                {
+                    for (int i = 0; i < _filter.SortingFilter.Fields.Length; ++i)
+                    {
+                        if (!ACCEPTABLE_FIELDS.Contains(_filter.SortingFilter.Fields[i]))
+                        {
+                            result.Errors!.Add(string.Format(SORT_FIELDS_INVALID_MESSAGE, _filter.SortingFilter.Fields[i]));
+                            result.Status = false;
+                        }
+                    }
+                }
             }
 
             return result;
@@ -210,6 +249,18 @@ namespace YifyApi.Validations
             }
 
             _filter.Title = _filter.Title?.ToUpper()?.Trim();
+
+            if (_filter.SortingFilter == null)
+            {
+                _filter.SortingFilter = new SortingFilter();
+            }
+
+            _filter.SortingFilter.DataOrder = string.IsNullOrWhiteSpace(_filter.SortingFilter.DataOrder) ? DataOrder.Ascending.Name() : _filter.SortingFilter.DataOrder.Trim();
+
+            if (_filter.SortingFilter.Fields == null)
+            {
+                _filter.SortingFilter.Fields = [nameof(MovieDetails.Id)];
+            }
         }
     }
 }

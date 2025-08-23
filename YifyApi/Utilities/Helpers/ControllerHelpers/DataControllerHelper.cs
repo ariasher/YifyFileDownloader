@@ -10,6 +10,7 @@ using System.Linq.Expressions;
 using System;
 using YifyCommon.Extensions;
 using System.Linq;
+using YifyApi.Models.Constants;
 
 namespace YifyApi.Utilities.Helpers.ControllerHelpers
 {
@@ -37,8 +38,10 @@ namespace YifyApi.Utilities.Helpers.ControllerHelpers
         public async Task<IEnumerable<MovieDTO>> GetMovies(BaseRequestDTO requestDTO, MoviesRequestFilter filter)
         {
             Expression<Func<MovieDetails, bool>> condition = GetFilterExpressionTree(filter);
+            Expression<Func<MovieDetails, object>>[] keySelectors = GetKeySelectors(filter.SortingFilter!);
+            DataOrder order = Enum.Parse<DataOrder>(filter.SortingFilter!.DataOrder!);
 
-            var movies = await _movieDetailsService.GetAllActiveAsync(requestDTO.Limit, requestDTO.Page, condition, DataOrder.Ascending);
+            var movies = await _movieDetailsService.GetAllActiveAsync(requestDTO.Limit, requestDTO.Page, condition, order, keySelectors);
             var moviesDto = _mapper.Map<IEnumerable<MovieDTO>>(movies);
 
             return moviesDto;
@@ -85,6 +88,27 @@ namespace YifyApi.Utilities.Helpers.ControllerHelpers
             }
 
             return condition;
+        }
+
+        private Expression<Func<MovieDetails, object>>[] GetKeySelectors(SortingFilter sortingFilter)
+        {
+            Expression<Func<MovieDetails, object>>[] keySelectors = new Expression<Func<MovieDetails, object>>[sortingFilter.Fields!.Length];
+
+            for (int i = 0; i < keySelectors.Length; ++i)
+            {
+                keySelectors[i] = sortingFilter.Fields![i] switch
+                {
+                    nameof(MovieSortingFields.CreatedAt) => (movie) => movie.CreatedAt,
+                    nameof(MovieSortingFields.Id) => (movie) => movie.Id,
+                    nameof(MovieSortingFields.Language) => (movie) => movie.Language,
+                    nameof(MovieSortingFields.Rating) => (movie) => movie.Rating,
+                    nameof(MovieSortingFields.Runtime) => (movie) => movie.Runtime,
+                    nameof(MovieSortingFields.Title) => (movie) => movie.Title,
+                    nameof(MovieSortingFields.Year) => (movie) => movie.Year,
+                };
+            }
+
+            return keySelectors;
         }
     }
 }

@@ -5,7 +5,7 @@ namespace YifyCommon.Extensions
     /// <summary>
     /// Extension class for Enum.
     /// </summary>
-    public static class EnumExtension
+    public static class EnumExtensions
     {
         /// <summary>
         /// Determines if Enum contains some value.
