@@ -1,4 +1,5 @@
-﻿using System.ComponentModel;
+﻿using Swashbuckle.AspNetCore.Annotations;
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using YifyApi.Models.Transit.Request.Contracts;
 
@@ -8,10 +9,12 @@ namespace YifyApi.Models.Transit.Request
     {
         [Required]
         [DefaultValue(10)]
+        [SwaggerSchema("Number of records per page.")]
         public int Limit { get; set; }
 
         [Required]
         [DefaultValue(1)]
+        [SwaggerSchema("Page number.")]
         public int Page { get; set; }
     }
 }
