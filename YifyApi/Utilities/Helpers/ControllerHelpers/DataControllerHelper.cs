@@ -4,6 +4,12 @@ using YifyCommon.Services.Contracts;
 using YifyCommon.Models.Constants;
 using YifyApi.Models.DTOs;
 using AutoMapper;
+using YifyApi.Models.Filters;
+using System.Collections.Generic;
+using System.Linq.Expressions;
+using System;
+using YifyCommon.Extensions;
+using System.Linq;
 
 namespace YifyApi.Utilities.Helpers.ControllerHelpers
 {
@@ -24,9 +30,61 @@ namespace YifyApi.Utilities.Helpers.ControllerHelpers
         {
             var movies = await _movieDetailsService.GetAllActiveAsync(requestDTO.Limit, requestDTO.Page, DataOrder.Ascending);
             var moviesDto = _mapper.Map<IEnumerable<MovieDTO>>(movies);
-            
+
             return moviesDto;
         }
 
+        public async Task<IEnumerable<MovieDTO>> GetMovies(BaseRequestDTO requestDTO, MoviesRequestFilter filter)
+        {
+            Expression<Func<MovieDetails, bool>> condition = GetFilterExpressionTree(filter);
+
+            var movies = await _movieDetailsService.GetAllActiveAsync(requestDTO.Limit, requestDTO.Page, condition, DataOrder.Ascending);
+            var moviesDto = _mapper.Map<IEnumerable<MovieDTO>>(movies);
+
+            return moviesDto;
+        }
+
+        private Expression<Func<MovieDetails, bool>> GetFilterExpressionTree(MoviesRequestFilter filter)
+        {
+            Expression<Func<MovieDetails, bool>> condition = (movie) => true;
+
+            if (filter.MinRating.HasValue)
+            {
+                condition = condition.And(movie => movie.Rating >= filter.MinRating!.Value);
+                condition = condition.And(movie => movie.Rating <= filter.MaxRating!.Value);
+            }
+
+            if (filter.MinYear.HasValue)
+            {
+                condition = condition.And(movie => movie.Year >= filter.MinYear!.Value);
+                condition = condition.And(movie => movie.Year <= filter.MaxYear!.Value);
+            }
+
+            if (filter.MinLength.HasValue)
+            {
+                condition = condition.And(movie => movie.Runtime >= filter.MinLength!.Value);
+                condition = condition.And(movie => movie.Runtime <= filter.MaxLength!.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(filter.Title))
+            {
+                condition = condition.And(movie => movie.Title.ToUpper().Contains(filter.Title) || movie.EnglishTitle.ToUpper().Contains(filter.Title));
+            }
+
+            if (filter.Languages != null
+                && !filter.Languages.Contains(MovieLanguage.All.Name()))
+            {
+                condition = condition.And(movie => filter.Languages.Any(lang => movie.Language.Contains(lang)));
+            }
+
+            if (filter.Genres != null
+                && !filter.Genres.Contains(MovieGenre.All.Name()))
+            {
+                condition = condition.And(movie => !string.IsNullOrWhiteSpace(movie.Genres) 
+                && filter.Genres.Any(genre => movie.Genres.Contains(genre)));
+            }
+
+            return condition;
+        }
     }
 }

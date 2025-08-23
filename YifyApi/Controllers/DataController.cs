@@ -81,6 +81,23 @@ namespace YifyApi.Controllers
 
             try
             {
+                if (filter == null)
+                {
+                    _logger.LogInformation("Filter supplied is empty. Falling back to default list.");
+                    return await MoviesList(request);
+                }
+
+                _logger.LogInformation("Validating filters.");
+                var filterValidation = new ValidateMovieFilter(filter);
+                var filterValidationResult = filterValidation.Validate();
+                _logger.LogInformation("Validated filters.");
+
+                if (!filterValidationResult.Status)
+                {
+                    response = ResponseHelper.GetErrorResponse("Filter Validation error.", filterValidationResult.Errors);
+                    return BadRequest(response);
+                }
+
                 _logger.LogInformation("Validating request data.");
                 var validation = new ValidateBaseRequestDto();
                 var validationResult = validation.Validate(request);
@@ -92,8 +109,12 @@ namespace YifyApi.Controllers
                     return BadRequest(response);
                 }
 
+                _logger.LogInformation("Cleaning up filters.");
+                filterValidation.CleanUp();
+                _logger.LogInformation("Cleaned up filters.");
+
                 _logger.LogInformation("Retrieving movies data.");
-                var moviesList = await _helper.GetMovies(request);
+                var moviesList = await _helper.GetMovies(request, filter);
                 _logger.LogInformation("Retrieved movies data.");
 
                 if (moviesList == null)

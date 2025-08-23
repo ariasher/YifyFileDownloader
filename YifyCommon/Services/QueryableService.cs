@@ -111,11 +111,37 @@ namespace YifyCommon.Services
             }
         }
 
+        public IEnumerable<T> GetAll(Expression<Func<T, bool>> condition, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                var records = _queryRepository.GetAll(true).Where(condition).ApplyDataOrder(order);
+                return records.ToList();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+
         public IEnumerable<T> GetAll<TProperty>(Expression<Func<T,TProperty>> include, DataOrder order = DataOrder.None)
         {
             try
             {
                 var records = _queryRepository.GetAll(true).Include(include).ApplyDataOrder(order);
+                return records.ToList();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+        
+        public IEnumerable<T> GetAll<TProperty>(Expression<Func<T, bool>> condition, Expression<Func<T,TProperty>> include, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                var records = _queryRepository.GetAll(true).Where(condition).Include(include).ApplyDataOrder(order);
                 return records.ToList();
             }
             catch
@@ -138,6 +164,21 @@ namespace YifyCommon.Services
                 throw;
             }
         }
+        
+        public IEnumerable<T> GetAll(int limit, Expression<Func<T, bool>> condition, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                if (limit < 0)
+                    throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
+
+                return GetAll(limit, 1, condition, order);
+            }
+            catch
+            {
+                throw;
+            }
+        }
 
         public IEnumerable<T> GetAll<TProperty>(int limit, Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
         {
@@ -147,6 +188,21 @@ namespace YifyCommon.Services
                     throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
 
                 return GetAll(limit, 1, include, order);
+            }
+            catch
+            {
+                throw;
+            }
+        }
+        
+        public IEnumerable<T> GetAll<TProperty>(int limit, Expression<Func<T, bool>> condition, Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                if (limit < 0)
+                    throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
+
+                return GetAll(limit, 1, condition, include, order);
             }
             catch
             {
@@ -165,6 +221,25 @@ namespace YifyCommon.Services
                     throw new InvalidDataException($"The page parameter with value {page} is invalid.");
 
                 var records = _queryRepository.GetAll(true).ApplyDataOrder(order).Paginate(page, limit);
+                return records.ToList();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+        
+        public IEnumerable<T> GetAll(int limit, int page, Expression<Func<T, bool>> condition, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                if (limit < 1)
+                    throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
+
+                if (page < 1)
+                    throw new InvalidDataException($"The page parameter with value {page} is invalid.");
+
+                var records = _queryRepository.GetAll(true).Where(condition).ApplyDataOrder(order).Paginate(page, limit);
                 return records.ToList();
             }
             catch
@@ -191,6 +266,25 @@ namespace YifyCommon.Services
                 throw;
             }
         }
+        
+        public IEnumerable<T> GetAll<TProperty>(int limit, int page, Expression<Func<T, bool>> condition, Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                if (limit < 1)
+                    throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
+
+                if (page < 1)
+                    throw new InvalidDataException($"The page parameter with value {page} is invalid.");
+
+                var records = _queryRepository.GetAll(true).Where(condition).Include(include).ApplyDataOrder(order).Paginate(page, limit);
+                return records.ToList();
+            }
+            catch
+            {
+                throw;
+            }
+        }
 
         public IEnumerable<T> GetAllActive(DataOrder order = DataOrder.None)
         {
@@ -204,12 +298,38 @@ namespace YifyCommon.Services
                 throw;
             }
         }
+        
+        public IEnumerable<T> GetAllActive(Expression<Func<T, bool>> condition, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                var records = _queryRepository.GetAll(false).Where(condition).ApplyDataOrder(order);
+                return records.ToList();
+            }
+            catch
+            {
+                throw;
+            }
+        }
 
         public IEnumerable<T> GetAllActive<TProperty>(Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
         {
             try
             {
                 var records = _queryRepository.GetAll(false).Include(include).ApplyDataOrder(order);
+                return records.ToList();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+        
+        public IEnumerable<T> GetAllActive<TProperty>(Expression<Func<T, bool>> condition, Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                var records = _queryRepository.GetAll(false).Where(condition).Include(include).ApplyDataOrder(order);
                 return records.ToList();
             }
             catch
@@ -232,6 +352,21 @@ namespace YifyCommon.Services
                 throw;
             }
         }
+        
+        public IEnumerable<T> GetAllActive(int limit, Expression<Func<T, bool>> condition, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                if (limit < 0)
+                    throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
+
+                return GetAllActive(limit, 1, condition, order);
+            }
+            catch
+            {
+                throw;
+            }
+        }
 
         public IEnumerable<T> GetAllActive<TProperty>(int limit, Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
         {
@@ -241,6 +376,21 @@ namespace YifyCommon.Services
                     throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
 
                 return GetAllActive(limit, 1, include, order);
+            }
+            catch
+            {
+                throw;
+            }
+        }
+        
+        public IEnumerable<T> GetAllActive<TProperty>(int limit, Expression<Func<T, bool>> condition, Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                if (limit < 0)
+                    throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
+
+                return GetAllActive(limit, 1, condition, include, order);
             }
             catch
             {
@@ -259,6 +409,25 @@ namespace YifyCommon.Services
                     throw new InvalidDataException($"The page parameter with value {page} is invalid.");
 
                 var records = _queryRepository.GetAll(false).ApplyDataOrder(order).Paginate(page, limit);
+                return records.ToList();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+        
+        public IEnumerable<T> GetAllActive(int limit, int page, Expression<Func<T, bool>> condition, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                if (limit < 1)
+                    throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
+
+                if (page < 1)
+                    throw new InvalidDataException($"The page parameter with value {page} is invalid.");
+
+                var records = _queryRepository.GetAll(false).Where(condition).ApplyDataOrder(order).Paginate(page, limit);
                 return records.ToList();
             }
             catch
@@ -285,6 +454,25 @@ namespace YifyCommon.Services
                 throw;
             }
         }
+        
+        public IEnumerable<T> GetAllActive<TProperty>(int limit, int page, Expression<Func<T, bool>> condition, Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                if (limit < 1)
+                    throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
+
+                if (page < 1)
+                    throw new InvalidDataException($"The page parameter with value {page} is invalid.");
+
+                var records = _queryRepository.GetAll(false).Where(condition).Include(include).ApplyDataOrder(order).Paginate(page, limit);
+                return records.ToList();
+            }
+            catch
+            {
+                throw;
+            }
+        }
 
         public async Task<IEnumerable<T>> GetAllActiveAsync(DataOrder order = DataOrder.None)
         {
@@ -298,12 +486,38 @@ namespace YifyCommon.Services
                 throw;
             }
         }
+        
+        public async Task<IEnumerable<T>> GetAllActiveAsync(Expression<Func<T, bool>> condition, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                var records = _queryRepository.GetAll(false).Where(condition).ApplyDataOrder(order);
+                return await records.ToListAsync();
+            }
+            catch
+            {
+                throw;
+            }
+        }
 
         public async Task<IEnumerable<T>> GetAllActiveAsync<TProperty>(Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
         {
             try
             {
                 var records = _queryRepository.GetAll(false).Include(include).ApplyDataOrder(order);
+                return await records.ToListAsync();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+        
+        public async Task<IEnumerable<T>> GetAllActiveAsync<TProperty>(Expression<Func<T, bool>> condition, Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                var records = _queryRepository.GetAll(false).Where(condition).Include(include).ApplyDataOrder(order);
                 return await records.ToListAsync();
             }
             catch
@@ -326,6 +540,21 @@ namespace YifyCommon.Services
                 throw;
             }
         }
+        
+        public async Task<IEnumerable<T>> GetAllActiveAsync(int limit, Expression<Func<T, bool>> condition, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                if (limit < 0)
+                    throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
+
+                return await GetAllActiveAsync(limit, 1, condition, order);
+            }
+            catch
+            {
+                throw;
+            }
+        }
 
         public async Task<IEnumerable<T>> GetAllActiveAsync<TProperty>(int limit, Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
         {
@@ -335,6 +564,21 @@ namespace YifyCommon.Services
                     throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
 
                 return await GetAllActiveAsync(limit, 1, include, order);
+            }
+            catch
+            {
+                throw;
+            }
+        }
+        
+        public async Task<IEnumerable<T>> GetAllActiveAsync<TProperty>(int limit, Expression<Func<T, bool>> condition, Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                if (limit < 0)
+                    throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
+
+                return await GetAllActiveAsync(limit, 1, condition, include, order);
             }
             catch
             {
@@ -353,6 +597,25 @@ namespace YifyCommon.Services
                     throw new InvalidDataException($"The page parameter with value {page} is invalid.");
 
                 var records = _queryRepository.GetAll(false).ApplyDataOrder(order).Paginate(page, limit);
+                return await records.ToListAsync();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+        
+        public async Task<IEnumerable<T>> GetAllActiveAsync(int limit, int page, Expression<Func<T, bool>> condition, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                if (limit < 1)
+                    throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
+
+                if (page < 1)
+                    throw new InvalidDataException($"The page parameter with value {page} is invalid.");
+
+                var records = _queryRepository.GetAll(false).Where(condition).ApplyDataOrder(order).Paginate(page, limit);
                 return await records.ToListAsync();
             }
             catch
@@ -379,6 +642,25 @@ namespace YifyCommon.Services
                 throw;
             }
         }
+        
+        public async Task<IEnumerable<T>> GetAllActiveAsync<TProperty>(int limit, int page, Expression<Func<T, bool>> condition, Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                if (limit < 1)
+                    throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
+
+                if (page < 1)
+                    throw new InvalidDataException($"The page parameter with value {page} is invalid.");
+
+                var records = _queryRepository.GetAll(false).Where(condition).Include(include).ApplyDataOrder(order).Paginate(page, limit);
+                return await records.ToListAsync();
+            }
+            catch
+            {
+                throw;
+            }
+        }
 
         public async Task<IEnumerable<T>> GetAllAsync(DataOrder order = DataOrder.None)
         {
@@ -392,12 +674,38 @@ namespace YifyCommon.Services
                 throw;
             }
         }
+        
+        public async Task<IEnumerable<T>> GetAllAsync(Expression<Func<T, bool>> condition, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                var records = _queryRepository.GetAll(true).Where(condition).ApplyDataOrder(order);
+                return await records.ToListAsync();
+            }
+            catch
+            {
+                throw;
+            }
+        }
 
         public async Task<IEnumerable<T>> GetAllAsync<TProperty>(Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
         {
             try
             {
                 var records = _queryRepository.GetAll(true).Include(include).ApplyDataOrder(order);
+                return await records.ToListAsync();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+        
+        public async Task<IEnumerable<T>> GetAllAsync<TProperty>(Expression<Func<T, bool>> condition, Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                var records = _queryRepository.GetAll(true).Where(condition).Include(include).ApplyDataOrder(order);
                 return await records.ToListAsync();
             }
             catch
@@ -420,6 +728,21 @@ namespace YifyCommon.Services
                 throw;
             }
         }
+        
+        public async Task<IEnumerable<T>> GetAllAsync(int limit, Expression<Func<T, bool>> condition, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                if (limit < 0)
+                    throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
+
+                return await GetAllAsync(limit, 1, condition, order);
+            }
+            catch
+            {
+                throw;
+            }
+        }
 
         public async Task<IEnumerable<T>> GetAllAsync<TProperty>(int limit, Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
         {
@@ -429,6 +752,21 @@ namespace YifyCommon.Services
                     throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
 
                 return await GetAllAsync(limit, 1, include, order);
+            }
+            catch
+            {
+                throw;
+            }
+        }
+        
+        public async Task<IEnumerable<T>> GetAllAsync<TProperty>(int limit, Expression<Func<T, bool>> condition, Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                if (limit < 0)
+                    throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
+
+                return await GetAllAsync(limit, 1, condition, include, order);
             }
             catch
             {
@@ -454,7 +792,25 @@ namespace YifyCommon.Services
                 throw;
             }
         }
+        
+        public async Task<IEnumerable<T>> GetAllAsync(int limit, int page, Expression<Func<T, bool>> condition, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                if (limit < 1)
+                    throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
 
+                if (page < 1)
+                    throw new InvalidDataException($"The page parameter with value {page} is invalid.");
+
+                var records = _queryRepository.GetAll(true).Where(condition).ApplyDataOrder(order).Paginate(page, limit);
+                return await records.ToListAsync();
+            }
+            catch
+            {
+                throw;
+            }
+        }
 
         public async Task<IEnumerable<T>> GetAllAsync<TProperty>(int limit, int page, Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
         {
@@ -467,6 +823,25 @@ namespace YifyCommon.Services
                     throw new InvalidDataException($"The page parameter with value {page} is invalid.");
 
                 var records = _queryRepository.GetAll(true).Include(include).ApplyDataOrder(order).Paginate(page, limit);
+                return await records.ToListAsync();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+
+        public async Task<IEnumerable<T>> GetAllAsync<TProperty>(int limit, int page, Expression<Func<T, bool>> condition, Expression<Func<T, TProperty>> include, DataOrder order = DataOrder.None)
+        {
+            try
+            {
+                if (limit < 1)
+                    throw new InvalidDataException($"The limit parameter with value {limit} is invalid.");
+
+                if (page < 1)
+                    throw new InvalidDataException($"The page parameter with value {page} is invalid.");
+
+                var records = _queryRepository.GetAll(true).Where(condition).Include(include).ApplyDataOrder(order).Paginate(page, limit);
                 return await records.ToListAsync();
             }
             catch

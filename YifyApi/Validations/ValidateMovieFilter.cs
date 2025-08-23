@@ -58,7 +58,7 @@ namespace YifyApi.Validations
                 result.Status = false;
             }
 
-            if (_filter.MaxRating.HasValue && _filter.MaxRating.Value < MAX_RATING)
+            if (_filter.MaxRating.HasValue && _filter.MaxRating.Value > MAX_RATING)
             {
                 result.Errors!.Add(MAX_RATING_MESSAGE);
                 result.Status = false;
@@ -79,7 +79,7 @@ namespace YifyApi.Validations
                 result.Status = false;
             }
 
-            if (_filter.MaxYear.HasValue && _filter.MaxYear.Value < MAX_YEAR)
+            if (_filter.MaxYear.HasValue && _filter.MaxYear.Value > MAX_YEAR)
             {
                 result.Errors!.Add(MAX_YEAR_MESSAGE);
                 result.Status = false;
@@ -100,7 +100,7 @@ namespace YifyApi.Validations
                 result.Status = false;
             }
 
-            if (_filter.MaxLength.HasValue && _filter.MaxLength.Value < MAX_LENGTH)
+            if (_filter.MaxLength.HasValue && _filter.MaxLength.Value > MAX_LENGTH)
             {
                 result.Errors!.Add(MAX_LENGTH_MESSAGE);
                 result.Status = false;
@@ -121,7 +121,7 @@ namespace YifyApi.Validations
                 result.Status = false;
             }
 
-            var languages = EnumExtension.GetNames<MovieLanguage>();
+            var languages = EnumExtension.GetNames<MovieLanguage>("_","-");
             if (_filter.Languages != null)
             {
                 for (int i = 0; i < _filter.Languages.Length; ++i)
@@ -141,7 +141,7 @@ namespace YifyApi.Validations
                 result.Status = false;
             }
 
-            var genres = EnumExtension.GetNames<MovieGenre>();
+            var genres = EnumExtension.GetNames<MovieGenre>("_","-");
             if (_filter.Genres != null)
             {
                 for (int i = 0; i < _filter.Genres.Length; ++i)
@@ -209,7 +209,7 @@ namespace YifyApi.Validations
                 }
             }
 
-            _filter.Title = _filter.Title?.Trim();
+            _filter.Title = _filter.Title?.ToUpper()?.Trim();
         }
     }
 }

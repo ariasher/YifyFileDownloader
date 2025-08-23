@@ -7,22 +7,18 @@ namespace YifyApi.Models.Filters
 {
     public class MoviesRequestFilter
     {
-        [DefaultValue(5)]
         [Range(5,10)]
         [SwaggerSchema("Minimum movie rating.")]
         public int? MinRating { get; set; }
 
-        [DefaultValue(10)]
         [Range(5,10)]
         [SwaggerSchema("Maximum movie rating.")]
         public int? MaxRating { get; set; }
 
-        [DefaultValue(new string[] { "All" })]
         [MaxLength(20)]
         [SwaggerSchema("Movie languages.")]
         public string[]? Languages { get; set; }
 
-        [DefaultValue(new string[] { nameof(MovieGenre.All) })]
         [MaxLength(20)]
         [SwaggerSchema("Movie genres.")]
         public string[]? Genres { get; set; }

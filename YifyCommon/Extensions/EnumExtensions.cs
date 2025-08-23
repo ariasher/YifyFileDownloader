@@ -46,10 +46,15 @@ namespace YifyCommon.Extensions
         /// Get all enum names as strings.
         /// </summary>
         /// <typeparam name="T">Type of enum</typeparam>
+        /// <param name="oldValue">Substring to replace (optional)</param>
+        /// <param name="newValue">Replacement substring (optional)</param>
         /// <returns>Return all enum names as strings.</returns>
-        public static List<string> GetNames<T>() where T : Enum
+        public static List<string> GetNames<T>(string? oldValue = null, string? newValue = null) where T : Enum
         {
-            return Enum.GetNames(typeof(T)).ToList();
+            return Enum.GetNames(typeof(T))
+                .Select(name =>
+                   string.IsNullOrWhiteSpace(oldValue) ? name : name.Replace(oldValue, newValue ?? string.Empty))
+                .ToList();
         }
 
         /// <summary>
@@ -79,12 +84,22 @@ namespace YifyCommon.Extensions
         /// Get enum entries as (Name, int Value).
         /// </summary>
         /// <typeparam name="T">Type of enum</typeparam>
+        /// <param name="oldValue">Substring to replace (optional)</param>
+        /// <param name="newValue">Replacement substring (optional)</param>
         /// <returns>Return a list of enums in Name:Value(Int) pair.</returns>
-        public static List<(string Name, int Value)> GetNameValuePairs<T>() where T : Enum
+        public static List<(string Name, int Value)> GetNameValuePairs<T>(string? oldValue = null, string? newValue = null) where T : Enum
         {
             return Enum.GetValues(typeof(T))
                        .Cast<T>()
-                       .Select(e => (e.ToString(), Convert.ToInt32(e)))
+                       .Select(e =>
+                       {
+                           var rawName = e.ToString();
+                           var name = !string.IsNullOrWhiteSpace(oldValue)
+                               ? rawName.Replace(oldValue, newValue ?? string.Empty)
+                               : rawName;
+
+                           return (name, Convert.ToInt32(e));
+                       })
                        .ToList();
         }
 
@@ -92,12 +107,22 @@ namespace YifyCommon.Extensions
         /// Get enum entries as (Name, string Value).
         /// </summary>
         /// <typeparam name="T">Type of enum</typeparam>
+        /// <param name="oldValue">Substring to replace (optional)</param>
+        /// <param name="newValue">Replacement substring (optional)</param>
         /// <returns>Return a list of enums in Name:Value(String) pair.</returns>
-        public static List<(string Name, string Value)> GetNameStringPairs<T>() where T : Enum
+        public static List<(string Name, string Value)> GetNameStringPairs<T>(string? oldValue = null, string? newValue = null) where T : Enum
         {
             return Enum.GetValues(typeof(T))
                        .Cast<T>()
-                       .Select(e => (e.ToString(), e.ToString()))
+                       .Select(e =>
+                       {
+                           var rawName = e.ToString();
+                           var name = !string.IsNullOrWhiteSpace(oldValue)
+                               ? rawName.Replace(oldValue, newValue ?? string.Empty)
+                               : rawName;
+
+                           return (name, name);
+                       })
                        .ToList();
         }
     }
