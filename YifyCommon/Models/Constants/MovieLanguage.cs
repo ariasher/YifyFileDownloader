@@ -545,6 +545,11 @@
         /// <summary>
         /// Zulu
         /// </summary>
-        zu
+        zu,
+
+        /// <summary>
+        /// All Languages
+        /// </summary>
+        All
     }
 }
