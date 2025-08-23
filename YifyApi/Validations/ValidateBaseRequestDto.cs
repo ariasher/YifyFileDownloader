@@ -19,13 +19,13 @@ namespace YifyApi.Validations
 
             if (request.Limit < MIN_LIMIT || request.Limit > MAX_LIMIT)
             {
-                result.Errors.Add(LIMIT_MESSAGE);
+                result.Errors!.Add(LIMIT_MESSAGE);
                 result.Status = false;
             }
 
             if (request.Page < MIN_PAGE || request.Page > MAX_PAGE)
             {
-                result.Errors.Add(PAGE_MESSAGE);
+                result.Errors!.Add(PAGE_MESSAGE);
                 result.Status = false;
             }
 
