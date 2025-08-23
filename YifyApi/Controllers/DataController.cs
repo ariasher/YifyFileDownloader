@@ -36,16 +36,20 @@ namespace YifyApi.Controllers
 
             try
             {
+                _logger.LogInformation("Validating request data.");
                 var validation = new ValidateBaseRequestDto();
                 var validationResult = validation.Validate(request);
-                _logger.LogInformation("Validated");
+                _logger.LogInformation("Validated request data.");
+
                 if (!validationResult.Status)
                 {
                     response = ResponseHelper.GetErrorResponse("Validation error.", validationResult.Errors);
                     return BadRequest(response);
                 }
 
+                _logger.LogInformation("Retrieving movies data.");
                 var moviesList = await _helper.GetMovies(request);
+                _logger.LogInformation("Retrieved movies data.");
 
                 if (moviesList == null)
                 {
@@ -53,7 +57,10 @@ namespace YifyApi.Controllers
                     return BadRequest(response);
                 }
 
-                string message = moviesList.Count() > 0 ? "OK" : "No record found.";
+                int movieCount = moviesList.Count();
+                string message = movieCount > 0 ? "OK" : "No record found.";
+                _logger.LogInformation("Movies found = {count}.", movieCount);
+
                 response = ResponseHelper.GetSuccessResponse(message, moviesList);
                 return Ok(response);
             }
