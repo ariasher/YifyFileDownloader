@@ -1,0 +1,75 @@
+# YifyFileDownloader — Architecture
+
+Status: target architecture proposal based on the 2027-01-02 review and agreed scope. Only the baseline described below exists today; target modules are not yet implemented.
+
+## 1. Current baseline
+
+Backend reviewed at develop commit `340e5ae0d80a552449e67afa61103230189d741a`; frontend at original main commit `b7fcab71a43b9877501d5235562e0e214118a6f5`.
+
+| Project | Current responsibility |
+| --- | --- |
+| YifyCommon | Entities, SQLite DbContext, EF repositories/services and migrations |
+| YifyApi | ASP.NET Core controllers, DTOs, AutoMapper, validation, read-only movie endpoints |
+| YifyFileDownloader | Windows Forms UI, external metadata client, collection loop and persistence |
+| YifyTests | xUnit project with placeholder test |
+| YifyFileDownloaderUI | Angular 20 standalone starter application in separate repository |
+
+Backend targets .NET 8 and EF Core 9.0.5, with Serilog, AutoMapper, Swashbuckle and API versioning dependencies. Current database tables: API, MOVIE_DETAILS, TORRENT_DETAILS and INSTANCE_LOGS. Initial migration dated 2023-11-02. Existing movie/torrent relationship is one-to-many. Current UI contains no implemented feature screens.
+
+### Review findings to address
+
+- TLS certificate callback accepts any certificate and explicitly enables legacy protocols; make bypass configurable per accepted risk.
+- Hard deletion is implemented in sync and async repositories despite existing logical deletion fields; migration has cascade hard-delete behavior.
+- Form lifetime DbContext and background tasks risk concurrent access; button is re-enabled before final log save. Run loop and business logic live in the form; no cancellation, reliable end-of-results or durable recovery.
+- Repository/service transaction ownership and repetitive query overloads need simplification. Read-only queries track entities unnecessarily in many paths; pagination offset can overflow and nonunique sorting is not stable.
+- Explicit MId-to-MovieId DTO mapping missing; malformed string.Format placeholders in filter validation; request defaults not initialized; unexpected exceptions reported as HTTP 400. List response lacks total count; substring-based filters need review.
+- Absolute developer-machine paths, split configuration, inconsistent logging and committed database copied to output on build. Do not overwrite existing data.
+- Movie/torrent business identifiers are not reliably unique; duplicate review is an intentional human task, not a collection-time uniqueness constraint.
+- No meaningful automated tests or CI workflow found during static review. Runtime behavior, live SQLite records, package vulnerabilities and build were not validated.
+
+## 2. Target component architecture
+
+```mermaid
+flowchart TD
+    UI[Angular UI] --> API[YifyApi]
+    WF[Windows Forms] --> COMMON[YifyCommon shared services]
+    API --> COMMON
+    API --> JOB[Quartz scheduler / hosted jobs]
+    JOB --> COMMON
+    COMMON --> DATA[EF Core repositories / operation-scoped context]
+    DATA --> DB[(Single SQLite database)]
+    COMMON --> LOG[Configurable file logs]
+```
+
+- **YifyCommon:** domain/data models, validation shared by hosts where useful, metadata operations, configuration service, collection orchestration, external client abstraction, execution coordination/history, repositories and migrations. Keep core processing independent of WinForms and HTTP.
+- **YifyApi:** versioned HTTP contracts, application orchestration, input validation, exception mapping and Quartz hosting/integration. Controllers should remain thin. Angular never connects directly to SQLite.
+- **WinForms:** presentation, configuration, start/stop and progress; does not own business logic or an indefinitely lived DbContext.
+- **Angular:** typed API client, reusable components, feature screens; independent build and deployment.
+- **Tests:** isolated SQLite integration tests and unit tests, API and UI tests where appropriate. External calls are mocked or simulated.
+- Prefer a modular monolith and the existing solution structure. Do not introduce CQRS, microservices or another database without a justified, approved decision.
+
+## 3. Persistence and execution design
+
+Keep internal primary keys and foreign keys distinct from external movie IDs and torrent hashes. The current four tables are retained via migrations; propose settings, job execution/checkpoint and lock/coordination storage as needed during schema design (not an approved physical schema). Keep movie/torrent metadata soft-deletable; movie deletion propagates to children transactionally. Prevent inadvertent hard deletion. Define child restoration and inactive/deleted distinction explicitly in schema/CRUD tasks.
+
+Use short-lived EF Core contexts for independent units of work, read-only no-tracking queries where appropriate, async/cancellation-aware operations and clear commit/rollback boundaries. Preserve all committed records if stopped or failed. Do not share a DbContext across threads. A single DB path must be resolved by both hosts; database initialization and migrations have one deliberate owner, avoiding concurrent migration execution. Back up data before applying migration; test upgrading a copy, not a live DB. Reassess indexes from query plans.
+
+Duplicate review is a separate read/query and manual soft-delete workflow. Collection must not automatically deduplicate, merge or reject repeated business identifiers. Review candidate criteria with the user; do not make business identifiers unique prematurely.
+
+## 4. Job and configuration architecture
+
+Quartz triggers recurring and one-time runs through common execution services. WinForms invokes the same service independently. At execution start, snapshot validated settings; edits apply to subsequent runs. Define one process-safe exclusive execution ownership strategy and recover leases/locks on stale owners. Quartz-only locking is not sufficient to coordinate with standalone WinForms. Define state transitions, pause/resume behavior, cancellation boundaries, checkpoint schema and shutdown/recovery in the corresponding tasks. A failed external request stops the run without automatic retry; commit/history reflect actual outcome. Cancellation retains previously committed records.
+
+Configuration must separate bootstrap settings (e.g. database path used to find SQLite) from settings stored in SQLite. Avoid secrets in the repository. Use consistent Serilog file configuration, with no console sink, configurable rolling/retention and distinct run-history rows. Bypass of outbound certificate validation must be configurable and explicitly enabled; document its risk and safe default proposal. Prefer platform-managed TLS protocols. Only local API exposure is in scope; review binding and Angular CORS, and require a fresh security decision before network exposure.
+
+## 5. API and frontend contracts
+
+Preserve existing routes until compatibility/migration is agreed; fix query correctness first. Use typed responses and stable, bounded pagination with total count. Prefer explicit projection/mapping, consistent validation and meaningful HTTP status codes. Use standard timestamps on the wire. Define write DTOs and state transitions before exposing mutations. Bulk actions, exports, duplicate review, configuration, execution state and jobs get independently testable API slices.
+
+UI scaffolding remains in YifyFileDownloaderUI. Implement layout/routing, a typed API client, shared search/dropdown controls, accessible interactions and error/loading/empty states. Build data management then job/settings screens against agreed contracts. Do not move Angular into the backend repository.
+
+## 6. Upgrade and baseline verification
+
+Align .NET 10, EF Core and tooling after validating compatibility, including API versioning, Swagger/OpenAPI and AutoMapper licensing/compatibility. Audit dependencies before removals (SQL Server provider may be redundant). Determine Angular target compatible with Node/TypeScript/tooling. Do not claim current versions or vulnerability status until verified. Run build/tests before and after refactors where the environment permits; explicitly note Windows-only validation gaps.
+
+See [REQUIREMENTS.md](REQUIREMENTS.md) and [ROADMAP.md](ROADMAP.md).

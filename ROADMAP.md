@@ -1,0 +1,90 @@
+# YifyFileDownloader — Development roadmap
+
+Updated: 2027-01-02. Work one task at a time. The numbering order is the preferred implementation order; only the explicitly authorized task is in scope. The initial branch setup was deliberately completed ahead of documentation. Check off a task when its acceptance conditions are met; record tests and known limitations, and await the user's direction before starting the next task.
+
+## Phase 1 — Foundations
+
+- [x] 1.1 Static technical review of backend develop and frontend main (runtime/build/database not tested).
+- [x] 1.2 Create requirements, architecture, roadmap and repository instructions; commit docs to feature in both repositories. (Status is effective once the docs commits are verified.)
+- [x] 1.3 Establish three branches per repository; feature based on develop (UI develop created from main).
+- [ ] 1.4 Upgrade backend to .NET 10 LTS; align EF Core, tools and other dependencies; verify baseline restore/build or document blockers.
+- [ ] 1.5 Establish automated test baseline (isolated test DB, references, tests for existing behavior).
+- [ ] 1.6 Refactor repositories/services and context/transaction lifetimes; address query defects without changing agreed behavior.
+- [ ] 1.7 Finalize schema, identities, audit fields, logical deletion semantics, indexes and new storage. No business uniqueness constraints that prevent intentional duplicates.
+- [ ] 1.8 Implement and test EF Core migrations on a copy; preserve data and rollback/backup guidance.
+- [ ] 1.9 Standardize infrastructure/configuration bootstrap and API contracts, errors, local exposure, validation and date/pagination handling.
+
+## Phase 2 — Data APIs
+
+- [ ] 2.1 Movie retrieval, detail, filtering, sorting and stable pagination with count.
+- [ ] 2.2 Movie creation and modification.
+- [ ] 2.3 Movie activation/deactivation, soft deletion with child handling and restoration.
+- [ ] 2.4 Torrent metadata retrieval, create/update, activation/deactivation, soft deletion and restoration.
+- [ ] 2.5 Bulk operations and outcome contract.
+- [ ] 2.6 CSV/XML/JSON exports.
+- [ ] 2.7 Duplicate review APIs (manual review and soft deletion; not automatic collection-time deduplication).
+
+## Phase 3 — Shared services and configuration
+
+- [ ] 3.1 Shared settings persistence, validation and per-execution snapshots.
+- [ ] 3.2 Configuration management APIs.
+- [ ] 3.3 Configurable file-only Serilog logging; retention and paths.
+- [ ] 3.4 Extract collection orchestration and external client from WinForms; configurable certificate validation, no automatic retry upon external API failure.
+- [ ] 3.5 Establish external metadata mapping and execution boundary rules; preserve duplicates for manual review and never silently truncate data.
+- [ ] 3.6 Cross-process execution lock shared by WinForms and Quartz.
+- [ ] 3.7 Cancellation and checkpoint management; define pause/resume and recovery semantics.
+
+## Phase 4 — Background jobs
+
+- [ ] 4.1 Quartz integration and lifecycle/persistence decisions.
+- [ ] 4.2 Recurring collection job and scheduling configuration.
+- [ ] 4.3 One-time job with custom criteria.
+- [ ] 4.4 Job start/stop/pause/resume APIs.
+- [ ] 4.5 Current job status and basic execution history APIs.
+- [ ] 4.6 Raw API response cleanup job.
+- [ ] 4.7 SQLite maintenance.
+
+## Phase 5 — Windows Forms
+
+- [ ] 5.1 Integrate common processing services and progress/cancellation.
+- [ ] 5.2 Configuration screen.
+- [ ] 5.3 Integrate shared configurable file logging.
+- [ ] 5.4 Validate standalone functionality.
+- [ ] 5.5 Verify cross-process concurrency protection.
+
+## Phase 6 — Angular UI (separate repository)
+
+- [ ] 6.1 Framework/toolchain upgrade and project baseline.
+- [ ] 6.2 Component library selection, confirm with user.
+- [ ] 6.3 Application layout, navigation and themes.
+- [ ] 6.4 Reusable components including searchable dropdowns.
+- [ ] 6.5 Typed API integration, errors, loading and empty states.
+- [ ] 6.6 Movie management screens.
+- [ ] 6.7 Torrent metadata management screens.
+- [ ] 6.8 Bulk operations and exports.
+- [ ] 6.9 Background job dashboard and controls.
+- [ ] 6.10 One-time job criteria/configuration screen.
+- [ ] 6.11 Application and logging settings.
+- [ ] 6.12 Execution history.
+- [ ] 6.13 Manual duplicate review and soft deletion screens.
+
+## Phase 7 — Release preparation
+
+- [ ] 7.1 End-to-end integration and regression tests (including WinForms on Windows).
+- [ ] 7.2 Security review including dependency checks, loopback configuration and explicit TLS bypass setting.
+- [ ] 7.3 Performance/SQLite optimization and execution coordination testing.
+- [ ] 7.4 Final documentation and setup/upgrade/backup instructions.
+- [ ] 7.5 Release readiness summary; user reviews and manually merges. No assistant merges.
+
+## Progress and task checklist
+
+Next task: **1.4 — .NET 10 upgrade**. No runtime changes were made in 1.2 or 1.3.
+
+For each task:
+1. Read current feature HEAD and applicable instructions; agree scope and unresolved decisions.
+2. Implement a minimal, coherent change plus relevant automated tests.
+3. Run available checks and inspect the diff. If a check is unavailable, disclose it; never mark it passed.
+4. Update requirements/architecture only if agreed, and update roadmap state.
+5. Commit only to feature; report repository, commit, changed files, tests, risks and next task. Do not advance automatically.
+
+See [REQUIREMENTS.md](REQUIREMENTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [AGENTS.md](AGENTS.md).
