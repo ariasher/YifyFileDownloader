@@ -57,6 +57,30 @@ public class DataController(DataControllerHelper helper, ILogger<DataController>
             : Ok(ResponseHelper.GetSuccessResponse(data: movie));
     }
 
+    [HttpPost("Movies")]
+    public async Task<IActionResult> CreateMovie([FromBody] MovieMetadataInput input, CancellationToken token)
+    {
+        var movie = await helper.CreateMovie(input, token);
+        return CreatedAtAction(nameof(MovieDetail),
+            new { version = RouteData.Values["version"], id = movie.Id },
+            ResponseHelper.GetSuccessResponse("Movie created.", movie));
+    }
+
+    [HttpPut("Movies/{id:long}")]
+    public async Task<IActionResult> UpdateMovie(long id, [FromBody] MovieMetadataInput input, CancellationToken token)
+    {
+        if (id <= 0) return BadRequest(ResponseHelper.GetErrorResponse("Invalid movie ID."));
+
+        var result = await helper.UpdateMovie(id, input, token);
+        return result.Status switch
+        {
+            MetadataWriteStatus.Success => Ok(ResponseHelper.GetSuccessResponse("Movie updated.", result.Entity)),
+            MetadataWriteStatus.NotFound => NotFound(ResponseHelper.GetErrorResponse("Movie not found.")),
+            MetadataWriteStatus.Conflict => Conflict(ResponseHelper.GetErrorResponse("Restore the deleted movie before editing it.")),
+            _ => throw new InvalidOperationException("Unexpected movie update result.")
+        };
+    }
+
     private IActionResult MovieResponse(PagedResult<MovieDTO> result)
     {
         logger.LogInformation("Movies found = {count}, total = {total}.", result.Items.Count, result.TotalCount);

@@ -32,6 +32,15 @@ public class DataControllerHelper(IMovieDetailsService movies, IMapper mapper)
         return movie is null ? null : mapper.Map<MovieWithTorrentDTO>(movie);
     }
 
+    public async Task<MovieDTO> CreateMovie(MovieMetadataInput input, CancellationToken token) =>
+        mapper.Map<MovieDTO>(await movies.CreateAsync(input, token));
+
+    public async Task<MetadataWriteResult<MovieDTO>> UpdateMovie(long id, MovieMetadataInput input, CancellationToken token)
+    {
+        var result = await movies.UpdateAsync(id, input, token);
+        return new(result.Status, result.Entity is null ? null : mapper.Map<MovieDTO>(result.Entity));
+    }
+
     private static Expression<Func<MovieDetails, bool>> GetFilterExpressionTree(MoviesRequestFilter filter)
     {
         Expression<Func<MovieDetails, bool>> condition = movie => true;

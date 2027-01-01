@@ -5,11 +5,12 @@ using YifyCommon.Models.Constants;
 using YifyCommon.Models.DataModels;
 using YifyCommon.Models.Utilities;
 using YifyCommon.Repositories.Contracts;
+using YifyCommon.Persistence;
 using YifyCommon.Services.Contracts;
 
 namespace YifyCommon.Services;
 
-public class MovieDetailsService(IRepositoryContainer<MovieDetails> container)
+public class MovieDetailsService(IRepositoryContainer<MovieDetails> container, YTSDbContext dbContext)
     : Service<MovieDetails>(container), IMovieDetailsService
 {
     private IQueryable<MovieDetails> ScopedQuery(MetadataScope scope)
@@ -51,5 +52,49 @@ public class MovieDetailsService(IRepositoryContainer<MovieDetails> container)
                     .OrderBy(torrent => torrent.Id))
                 : query.Include(movie => movie.Torrents.OrderBy(torrent => torrent.Id)))
             .SingleOrDefaultAsync(cancellationToken);
+    }
+    public async Task<MovieDetails> CreateAsync(MovieMetadataInput input, CancellationToken cancellationToken = default)
+    {
+        input.EnsureValid();
+        var now = DateTime.UtcNow;
+        var movie = new MovieDetails
+        {
+            IsActive = true,
+            CreatedAt = now,
+            UpdatedAt = now,
+            Torrents = []
+        };
+        ApplyMetadata(movie, input);
+        dbContext.MovieDetails.Add(movie);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return movie;
+    }
+
+    public async Task<MetadataWriteResult<MovieDetails>> UpdateAsync(long id, MovieMetadataInput input, CancellationToken cancellationToken = default)
+    {
+        input.EnsureValid();
+        var movie = await dbContext.MovieDetails.SingleOrDefaultAsync(movie => movie.Id == id, cancellationToken);
+        if (movie is null) return new(MetadataWriteStatus.NotFound);
+        if (movie.DeletedAt is not null) return new(MetadataWriteStatus.Conflict);
+
+        ApplyMetadata(movie, input);
+        movie.UpdatedAt = DateTime.UtcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return new(MetadataWriteStatus.Success, movie);
+    }
+
+    private static void ApplyMetadata(MovieDetails movie, MovieMetadataInput input)
+    {
+        movie.MId = input.MovieId;
+        movie.Url = input.Url.Trim();
+        movie.Title = input.Title.Trim();
+        movie.EnglishTitle = input.EnglishTitle.Trim();
+        movie.LongTitle = input.LongTitle.Trim();
+        movie.ImdbCode = input.ImdbCode.Trim();
+        movie.Year = input.Year;
+        movie.Rating = input.Rating;
+        movie.Runtime = input.Runtime;
+        movie.Genres = input.NormalizedGenres();
+        movie.Language = input.NormalizedLanguage();
     }
 }
