@@ -6,6 +6,12 @@
 
         public bool? IsActive { get; set; }
 
+        public long MovieId { get; set; }
+
+        public string? DeletedAt { get; set; }
+
+        public bool DeletedByMovie { get; set; }
+
         public string CreatedAt { get; set; }
 
         public string UpdatedAt { get; set; }

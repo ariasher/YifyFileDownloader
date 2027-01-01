@@ -1,24 +1,22 @@
-﻿using AutoMapper;
+using AutoMapper;
 using YifyApi.Models.DTOs;
 using YifyCommon.Models.DataModels;
+using System.Globalization;
 
-namespace YifyApi.Profiles
+namespace YifyApi.Profiles;
+
+public class MovieDetailsProfile : Profile
 {
-    public class MovieDetailsProfile : Profile
+    public MovieDetailsProfile()
     {
-        public MovieDetailsProfile()
-        {
-            CreateMap<MovieDetails, MovieDTO>()
-                .ForMember(dest => dest.CreatedAt,
-                       opt => opt.MapFrom(src => src.CreatedAt.ToString("dd-MM-yyyy hh:mm:ss tt")))
-                .ForMember(dest => dest.UpdatedAt,
-                       opt => opt.MapFrom(src => src.UpdatedAt.ToString("dd-MM-yyyy hh:mm:ss tt")));
+        CreateMap<MovieDetails, MovieDTO>()
+            .ForMember(dest => dest.MovieId, opt => opt.MapFrom(src => src.MId))
+            .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.CreatedAt.ToString("O", CultureInfo.InvariantCulture)))
+            .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => src.UpdatedAt.ToString("O", CultureInfo.InvariantCulture)))
+            .ForMember(dest => dest.DeletedAt, opt => opt.MapFrom(src => src.DeletedAt.HasValue
+                ? src.DeletedAt.Value.ToString("O", CultureInfo.InvariantCulture) : null));
 
-            CreateMap<MovieDetails, MovieWithTorrentDTO>()
-                .ForMember(dest => dest.CreatedAt,
-                       opt => opt.MapFrom(src => src.CreatedAt.ToString("dd-MM-yyyy hh:mm:ss tt")))
-                .ForMember(dest => dest.UpdatedAt,
-                       opt => opt.MapFrom(src => src.UpdatedAt.ToString("dd-MM-yyyy hh:mm:ss tt")));                
-        }
+        CreateMap<MovieDetails, MovieWithTorrentDTO>()
+            .IncludeBase<MovieDetails, MovieDTO>();
     }
 }

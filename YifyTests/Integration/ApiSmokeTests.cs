@@ -90,6 +90,84 @@ public class ApiSmokeTests(LocalApiFixture fixture)
         Assert.NotEmpty(json.RootElement.GetProperty("data").EnumerateArray());
     }
 
+    [Fact]
+    public async Task MoviePagination_ReturnsStablePagesAndTotalCount()
+    {
+        using var client = fixture.CreateClient();
+        using var first = await client.GetAsync("/api/v1/Data/Movies/Filtered?limit=1&page=1&sortingFilter.fields=Year");
+        using var second = await client.GetAsync("/api/v1/Data/Movies/Filtered?limit=1&page=2&sortingFilter.fields=Year");
+        using var beyond = await client.GetAsync("/api/v1/Data/Movies?limit=100&page=2147483647");
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, beyond.StatusCode);
+
+        using var one = JsonDocument.Parse(await first.Content.ReadAsStringAsync());
+        using var two = JsonDocument.Parse(await second.Content.ReadAsStringAsync());
+        using var empty = JsonDocument.Parse(await beyond.Content.ReadAsStringAsync());
+        Assert.Equal("Alpha", Assert.Single(one.RootElement.GetProperty("data").EnumerateArray()).GetProperty("title").GetString());
+        Assert.Equal("Bravo", Assert.Single(two.RootElement.GetProperty("data").EnumerateArray()).GetProperty("title").GetString());
+        var pagination = one.RootElement.GetProperty("pagination");
+        Assert.Equal(2, pagination.GetProperty("totalCount").GetInt64());
+        Assert.Equal(2, pagination.GetProperty("totalPages").GetInt64());
+        Assert.Equal(1, pagination.GetProperty("limit").GetInt32());
+        Assert.Equal(2, empty.RootElement.GetProperty("pagination").GetProperty("totalCount").GetInt64());
+        Assert.Empty(empty.RootElement.GetProperty("data").EnumerateArray());
+    }
+
+    [Theory]
+    [InlineData("scope=Inactive", "Hidden")]
+    [InlineData("scope=Deleted", "Deleted")]
+    public async Task MovieScope_SeparatesInactiveAndDeleted(string query, string title)
+    {
+        using var client = fixture.CreateClient();
+        using var response = await client.GetAsync("/api/v1/Data/Movies?" + query);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(title, Assert.Single(json.RootElement.GetProperty("data").EnumerateArray()).GetProperty("title").GetString());
+        Assert.Equal(1, json.RootElement.GetProperty("pagination").GetProperty("totalCount").GetInt64());
+    }
+
+    [Theory]
+    [InlineData("genres=Drama")]
+    [InlineData("genres=Sci-Fi")]
+    [InlineData("languages=en")]
+    [InlineData("title=alp")]
+    public async Task MovieFilters_MatchCompleteTokensAndTitle(string query)
+    {
+        using var client = fixture.CreateClient();
+        using var response = await client.GetAsync("/api/v1/Data/Movies/Filtered?" + query);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var movie = Assert.Single(json.RootElement.GetProperty("data").EnumerateArray());
+        Assert.Equal("Alpha", movie.GetProperty("title").GetString());
+        Assert.Equal(1, json.RootElement.GetProperty("pagination").GetProperty("totalCount").GetInt64());
+    }
+
+    [Fact]
+    public async Task MovieDetail_UsesInternalIdAndReturnsOnlyVisibleTorrentsByDefault()
+    {
+        using var client = fixture.CreateClient();
+        using var list = await client.GetAsync("/api/v1/Data/Movies?limit=1");
+        using var listJson = JsonDocument.Parse(await list.Content.ReadAsStringAsync());
+        var first = Assert.Single(listJson.RootElement.GetProperty("data").EnumerateArray());
+        long id = first.GetProperty("id").GetInt64();
+
+        using var detail = await client.GetAsync($"/api/v1/Data/Movies/{id}");
+        using var all = await client.GetAsync($"/api/v1/Data/Movies/{id}?scope=All");
+        using var missing = await client.GetAsync("/api/v1/Data/Movies/999999");
+        Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, all.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        using var json = JsonDocument.Parse(await detail.Content.ReadAsStringAsync());
+        using var allJson = JsonDocument.Parse(await all.Content.ReadAsStringAsync());
+        var movie = json.RootElement.GetProperty("data");
+        Assert.Equal(id, movie.GetProperty("id").GetInt64());
+        Assert.Equal(101, movie.GetProperty("movieId").GetInt32());
+        var visible = Assert.Single(movie.GetProperty("torrents").EnumerateArray());
+        Assert.Equal(id, visible.GetProperty("movieId").GetInt64());
+        Assert.Equal(3, allJson.RootElement.GetProperty("data").GetProperty("torrents").GetArrayLength());
+    }
+
 }
 
 public sealed class LocalApiFixture : IDisposable
@@ -132,10 +210,18 @@ public sealed class LocalApiFixture : IDisposable
                 throw new InvalidOperationException("API test database isolation was not applied.");
 
             db.Database.EnsureCreated();
-            db.MovieDetails.AddRange(
-                MovieFixture.Create(1, "Alpha", rating: 6),
-                MovieFixture.Create(2, "Bravo", rating: 8),
-                MovieFixture.Create(3, "Hidden", isActive: false, rating: 9));
+            var alpha = MovieFixture.Create(101, "Alpha", rating: 6);
+            alpha.Genres = "Drama, Sci-Fi";
+            alpha.Language = "en";
+            MovieFixture.AttachTorrent(alpha);
+            MovieFixture.AttachTorrent(alpha).IsActive = false;
+            MovieFixture.AttachTorrent(alpha).DeletedAt = DateTime.UtcNow;
+            var bravo = MovieFixture.Create(102, "Bravo", rating: 8);
+            bravo.Genres = "Dramatic,Crime"; // Synthetic legacy token; must not match Drama.
+            bravo.Language = "eng"; // Synthetic legacy language; must not match en.
+            var deleted = MovieFixture.Create(104, "Deleted");
+            deleted.DeletedAt = DateTime.UtcNow;
+            db.MovieDetails.AddRange(alpha, bravo, MovieFixture.Create(103, "Hidden", isActive: false, rating: 9), deleted);
             db.SaveChanges();
         }
         catch

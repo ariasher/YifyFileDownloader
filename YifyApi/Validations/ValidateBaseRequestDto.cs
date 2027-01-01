@@ -29,6 +29,12 @@ namespace YifyApi.Validations
                 result.Status = false;
             }
 
+            if (!Enum.IsDefined(request.Scope))
+            {
+                result.Errors!.Add("Invalid record scope.");
+                result.Status = false;
+            }
+
             return result;
         }
     }

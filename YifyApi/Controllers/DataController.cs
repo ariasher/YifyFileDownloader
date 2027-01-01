@@ -2,6 +2,9 @@ using Microsoft.AspNetCore.Mvc;
 using YifyApi.Models.DTOs;
 using YifyApi.Models.Filters;
 using YifyApi.Models.Transit.Request;
+using YifyApi.Models.Transit.Response;
+using YifyCommon.Models.Constants;
+using YifyCommon.Models.Utilities;
 using YifyApi.Utilities.Helpers;
 using YifyApi.Utilities.Helpers.ControllerHelpers;
 using YifyApi.Validations;
@@ -17,17 +20,17 @@ public class DataController(DataControllerHelper helper, ILogger<DataController>
     public IActionResult Get() => Ok("Hey");
 
     [HttpGet("Movies")]
-    public async Task<IActionResult> MoviesList([FromQuery] BaseRequestDTO request)
+    public async Task<IActionResult> MoviesList([FromQuery] BaseRequestDTO request, CancellationToken token)
     {
         var validation = new ValidateBaseRequestDto().Validate(request);
         if (!validation.Status)
             return BadRequest(ResponseHelper.GetErrorResponse("Validation error.", validation.Errors));
 
-        return MovieResponse(await helper.GetMovies(request));
+        return MovieResponse(await helper.GetMovies(request, cancellationToken: token));
     }
 
     [HttpGet("Movies/Filtered")]
-    public async Task<IActionResult> MoviesFilteredList([FromQuery] BaseRequestDTO request, [FromQuery] MoviesRequestFilter filter)
+    public async Task<IActionResult> MoviesFilteredList([FromQuery] BaseRequestDTO request, [FromQuery] MoviesRequestFilter filter, CancellationToken token)
     {
         var validation = new ValidateBaseRequestDto().Validate(request);
         if (!validation.Status)
@@ -39,13 +42,26 @@ public class DataController(DataControllerHelper helper, ILogger<DataController>
             return BadRequest(ResponseHelper.GetErrorResponse("Filter validation error.", filterResult.Errors));
 
         filterValidation.CleanUp();
-        return MovieResponse(await helper.GetMovies(request, filter));
+        return MovieResponse(await helper.GetMovies(request, filter, token));
     }
 
-    private IActionResult MovieResponse(IEnumerable<MovieDTO> movies)
+    [HttpGet("Movies/{id:long}")]
+    public async Task<IActionResult> MovieDetail(long id, CancellationToken token, [FromQuery] MetadataScope scope = MetadataScope.Active)
     {
-        var items = movies.ToList();
-        logger.LogInformation("Movies found = {count}.", items.Count);
-        return Ok(ResponseHelper.GetSuccessResponse(items.Count > 0 ? "OK" : "No record found.", items));
+        if (id <= 0 || !Enum.IsDefined(scope))
+            return BadRequest(ResponseHelper.GetErrorResponse("Invalid movie ID or scope."));
+
+        var movie = await helper.GetMovie(id, scope, token);
+        return movie is null
+            ? NotFound(ResponseHelper.GetErrorResponse("Movie not found."))
+            : Ok(ResponseHelper.GetSuccessResponse(data: movie));
+    }
+
+    private IActionResult MovieResponse(PagedResult<MovieDTO> result)
+    {
+        logger.LogInformation("Movies found = {count}, total = {total}.", result.Items.Count, result.TotalCount);
+        var response = ResponseHelper.GetSuccessResponse(result.Items.Count > 0 ? "OK" : "No record found.", result.Items);
+        response.Pagination = new PaginationDTO(result.Page, result.Limit, result.TotalCount);
+        return Ok(response);
     }
 }

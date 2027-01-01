@@ -1,114 +1,97 @@
-﻿using YifyApi.Models.Transit.Request;
-using YifyCommon.Models.DataModels;
-using YifyCommon.Services.Contracts;
-using YifyCommon.Models.Constants;
-using YifyApi.Models.DTOs;
 using AutoMapper;
-using YifyApi.Models.Filters;
-using System.Collections.Generic;
 using System.Linq.Expressions;
-using System;
-using YifyCommon.Extensions;
-using System.Linq;
 using YifyApi.Models.Constants;
+using YifyApi.Models.DTOs;
+using YifyApi.Models.Filters;
+using YifyApi.Models.Transit.Request;
+using YifyCommon.Extensions;
+using YifyCommon.Models.Constants;
+using YifyCommon.Models.DataModels;
+using YifyCommon.Models.Utilities;
+using YifyCommon.Services.Contracts;
 
-namespace YifyApi.Utilities.Helpers.ControllerHelpers
+namespace YifyApi.Utilities.Helpers.ControllerHelpers;
+
+public class DataControllerHelper(IMovieDetailsService movies, IMapper mapper)
 {
-    public class DataControllerHelper
+    public async Task<PagedResult<MovieDTO>> GetMovies(BaseRequestDTO request, MoviesRequestFilter? filter = null,
+        CancellationToken cancellationToken = default)
     {
-        private readonly IMovieDetailsService _movieDetailsService;
-        private readonly ITorrentDetailsService _torrentDetailsService;
-        private readonly IMapper _mapper;
+        var order = filter?.SortingFilter?.DataOrder is { } value ? Enum.Parse<DataOrder>(value) : DataOrder.Ascending;
+        var keys = filter?.SortingFilter is { } sorting ? GetKeySelectors(sorting) : [];
 
-        public DataControllerHelper(IMovieDetailsService movieDetailsService, ITorrentDetailsService torrentDetailsService, IMapper mapper)
-        {
-            _movieDetailsService = movieDetailsService;
-            _torrentDetailsService = torrentDetailsService;
-            _mapper = mapper;
-        }
+        var result = await movies.SearchAsync(request.Page, request.Limit, request.Scope,
+            filter is null ? null : GetFilterExpressionTree(filter), order, keys, cancellationToken);
 
-        public async Task<IEnumerable<MovieDTO>> GetMovies(BaseRequestDTO requestDTO)
-        {
-            var movies = await _movieDetailsService.GetAllActiveAsync(requestDTO.Limit, requestDTO.Page, DataOrder.Ascending);
-            var moviesDto = _mapper.Map<IEnumerable<MovieDTO>>(movies);
-
-            return moviesDto;
-        }
-
-        public async Task<IEnumerable<MovieDTO>> GetMovies(BaseRequestDTO requestDTO, MoviesRequestFilter filter)
-        {
-            Expression<Func<MovieDetails, bool>> condition = GetFilterExpressionTree(filter);
-            Expression<Func<MovieDetails, object>>[] keySelectors = GetKeySelectors(filter.SortingFilter!);
-            DataOrder order = Enum.Parse<DataOrder>(filter.SortingFilter!.DataOrder!);
-
-            var movies = await _movieDetailsService.GetAllActiveAsync(requestDTO.Limit, requestDTO.Page, condition, order, keySelectors);
-            var moviesDto = _mapper.Map<IEnumerable<MovieDTO>>(movies);
-
-            return moviesDto;
-        }
-
-        private Expression<Func<MovieDetails, bool>> GetFilterExpressionTree(MoviesRequestFilter filter)
-        {
-            Expression<Func<MovieDetails, bool>> condition = (movie) => true;
-
-            if (filter.MinRating.HasValue)
-            {
-                condition = condition.And(movie => movie.Rating >= filter.MinRating!.Value);
-                condition = condition.And(movie => movie.Rating <= filter.MaxRating!.Value);
-            }
-
-            if (filter.MinYear.HasValue)
-            {
-                condition = condition.And(movie => movie.Year >= filter.MinYear!.Value);
-                condition = condition.And(movie => movie.Year <= filter.MaxYear!.Value);
-            }
-
-            if (filter.MinLength.HasValue)
-            {
-                condition = condition.And(movie => movie.Runtime >= filter.MinLength!.Value);
-                condition = condition.And(movie => movie.Runtime <= filter.MaxLength!.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(filter.Title))
-            {
-                condition = condition.And(movie => movie.Title.ToUpper().Contains(filter.Title) || movie.EnglishTitle.ToUpper().Contains(filter.Title));
-            }
-
-            if (filter.Languages != null
-                && !filter.Languages.Contains(MovieLanguage.All.Name()))
-            {
-                condition = condition.And(movie => filter.Languages.Any(lang => movie.Language.Contains(lang)));
-            }
-
-            if (filter.Genres != null
-                && !filter.Genres.Contains(MovieGenre.All.Name()))
-            {
-                condition = condition.And(movie => !string.IsNullOrWhiteSpace(movie.Genres) 
-                && filter.Genres.Any(genre => movie.Genres.Contains(genre)));
-            }
-
-            return condition;
-        }
-
-        private Expression<Func<MovieDetails, object>>[] GetKeySelectors(SortingFilter sortingFilter)
-        {
-            Expression<Func<MovieDetails, object>>[] keySelectors = new Expression<Func<MovieDetails, object>>[sortingFilter.Fields!.Length];
-
-            for (int i = 0; i < keySelectors.Length; ++i)
-            {
-                keySelectors[i] = sortingFilter.Fields![i] switch
-                {
-                    nameof(MovieSortingFields.CreatedAt) => (movie) => movie.CreatedAt,
-                    nameof(MovieSortingFields.Id) => (movie) => movie.Id,
-                    nameof(MovieSortingFields.Language) => (movie) => movie.Language,
-                    nameof(MovieSortingFields.Rating) => (movie) => movie.Rating,
-                    nameof(MovieSortingFields.Runtime) => (movie) => movie.Runtime,
-                    nameof(MovieSortingFields.Title) => (movie) => movie.Title,
-                    nameof(MovieSortingFields.Year) => (movie) => movie.Year,
-                };
-            }
-
-            return keySelectors;
-        }
+        return new PagedResult<MovieDTO>(mapper.Map<List<MovieDTO>>(result.Items), result.TotalCount, result.Page, result.Limit);
     }
+
+    public async Task<MovieWithTorrentDTO?> GetMovie(long id, MetadataScope scope, CancellationToken token = default)
+    {
+        var movie = await movies.FindDetailAsync(id, scope, token);
+        return movie is null ? null : mapper.Map<MovieWithTorrentDTO>(movie);
+    }
+
+    private static Expression<Func<MovieDetails, bool>> GetFilterExpressionTree(MoviesRequestFilter filter)
+    {
+        Expression<Func<MovieDetails, bool>> condition = movie => true;
+
+        if (filter.MinRating is int minRating)
+            condition = condition.And(movie => movie.Rating >= minRating);
+        if (filter.MaxRating is int maxRating)
+            condition = condition.And(movie => movie.Rating <= maxRating);
+        if (filter.MinYear is int minYear)
+            condition = condition.And(movie => movie.Year >= minYear);
+        if (filter.MaxYear is int maxYear)
+            condition = condition.And(movie => movie.Year <= maxYear);
+        if (filter.MinLength is int minLength)
+            condition = condition.And(movie => movie.Runtime >= minLength);
+        if (filter.MaxLength is int maxLength)
+            condition = condition.And(movie => movie.Runtime <= maxLength);
+        if (!string.IsNullOrWhiteSpace(filter.Title))
+        {
+            var title = filter.Title;
+            condition = condition.And(movie => movie.Title.ToUpper().Contains(title) ||
+                movie.EnglishTitle.ToUpper().Contains(title));
+        }
+
+        if (filter.Languages is { Length: > 0 } languages && !languages.Contains(nameof(MovieLanguage.All)))
+        {
+            Expression<Func<MovieDetails, bool>> any = movie => false;
+            foreach (var language in languages)
+            {
+                var code = language.ToLowerInvariant();
+                any = any.Or(movie => movie.Language.ToLower() == code);
+            }
+            condition = condition.And(any);
+        }
+
+        // Genres are stored as CSV; match complete delimited tokens rather than substrings.
+        if (filter.Genres is { Length: > 0 } genres && !genres.Contains(nameof(MovieGenre.All)))
+        {
+            Expression<Func<MovieDetails, bool>> any = movie => false;
+            foreach (var genre in genres)
+            {
+                var token = "," + genre.Replace(" ", "").ToUpperInvariant() + ",";
+                any = any.Or(movie => movie.Genres != null &&
+                    ("," + movie.Genres.Replace(" ", "").ToUpper() + ",").Contains(token));
+            }
+            condition = condition.And(any);
+        }
+
+        return condition;
+    }
+
+    private static Expression<Func<MovieDetails, object>>[] GetKeySelectors(SortingFilter sorting) =>
+        (sorting.Fields ?? []).Select<string, Expression<Func<MovieDetails, object>>>(field => field switch
+        {
+            nameof(MovieSortingFields.CreatedAt) => movie => movie.CreatedAt,
+            nameof(MovieSortingFields.Id) => movie => movie.Id,
+            nameof(MovieSortingFields.Language) => movie => movie.Language,
+            nameof(MovieSortingFields.Rating) => movie => movie.Rating,
+            nameof(MovieSortingFields.Runtime) => movie => movie.Runtime,
+            nameof(MovieSortingFields.Title) => movie => movie.Title,
+            nameof(MovieSortingFields.Year) => movie => movie.Year,
+            _ => throw new ArgumentOutOfRangeException(nameof(field))
+        }).ToArray();
 }

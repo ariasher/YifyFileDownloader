@@ -10,6 +10,14 @@
 
         public int MovieId { get; set; }
 
+        public bool? IsActive { get; set; }
+
+        public string? DeletedAt { get; set; }
+
+        public string Url { get; set; } = string.Empty;
+
+        public string LongTitle { get; set; } = string.Empty;
+
         public string Title { get; set; }
 
         public string EnglishTitle { get; set; }
@@ -29,6 +37,6 @@
 
     public class MovieWithTorrentDTO : MovieDTO
     {
-        public List<TorrentDTO> Torrents { get; set; }
+        public List<TorrentDTO> Torrents { get; set; } = [];
     }
 }

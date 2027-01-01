@@ -42,11 +42,25 @@ public class MappingTests
         Assert.Equal(torrent.URL, mapped.URL);
     }
 
-    [Fact(Skip = "Known task 1.1 gap: MId is not explicitly mapped to MovieId. Enable with the task 2.1 DTO mapping fix.")]
+    [Fact]
     public void MovieProfile_MapsExternalMovieId()
     {
         var movie = MovieFixture.Create(101, "Synthetic movie");
 
         Assert.Equal(movie.MId, CreateMapper().Map<MovieDTO>(movie).MovieId);
+    }
+    [Fact]
+    public void MappingProfiles_ValidateAndPreserveAuditMetadata()
+    {
+        var mapper = CreateMapper();
+        mapper.ConfigurationProvider.AssertConfigurationIsValid();
+        var movie = MovieFixture.Create(101, "Movie");
+        movie.DeletedAt = movie.CreatedAt;
+        var detail = mapper.Map<MovieWithTorrentDTO>(movie);
+
+        Assert.Equal(101, detail.MovieId);
+        Assert.Equal("2025-01-01T12:00:00.0000000Z", detail.CreatedAt);
+        Assert.Equal(detail.CreatedAt, detail.DeletedAt);
+        Assert.Equal(movie.IsActive, detail.IsActive);
     }
 }

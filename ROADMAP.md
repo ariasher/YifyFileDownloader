@@ -12,7 +12,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 - [x] 1.6 Refactor repositories/services and context/transaction lifetimes; address query defects without changing agreed behavior. Windows CI run 53186489962 passed: 27 passed, 2 intentionally skipped, 63 warnings, 0 errors; interactive WinForms verification remains for phase 5. Mapping correctness remains in task 2.1.
 - [x] 1.7 Finalize existing metadata schema, identities, audit fields, logical deletion semantics and indexes. CI run 53187759943 passed (31 passed, 2 skipped, 63 warnings, 0 errors). Dedicated settings/job/lock storage is deferred to the relevant contract tasks rather than speculative schema; no unique business identifiers.
 - [x] 1.8 Implement and test EF Core migrations on a copy; preserve data and rollback/backup guidance (CI 53188577298 passed, including both migration tests: 33 passed, 2 skipped, 63 warnings, 0 errors).
-- [ ] 1.9 Standardize infrastructure/configuration bootstrap and API contracts, errors, local exposure, validation and date/pagination handling.
+- [x] 1.9 Standardize infrastructure/configuration bootstrap and API contracts, errors, local exposure, validation and date/pagination handling (CI 53189202995 passed: 53 passed, 1 intentionally skipped, 62 warnings, 0 errors).
 
 ## Phase 2 — Data APIs
 
@@ -78,7 +78,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 
 ## Progress and task checklist
 
-Current task: **1.9 — Standardize infrastructure and API contracts**. Task 1.8 verified in [CI 53188577298](https://github.com/ariasher/YifyFileDownloader/actions/runs/53188577298): fresh schema, model snapshot, legacy backup-copy upgrade/downgrade/re-upgrade, source preservation. 33 passed, 2 skipped. Task 1.9 changes shared database path bootstrap, runtime read/write-only opening (no implicit creation), loopback access, default pagination, consistent validation/error envelopes and file-only logging; CI pending. No live database accessed or altered.
+Current task: **2.1 — Movie retrieval and detail**. Phase 1 completed in [CI 53189202995](https://github.com/ariasher/YifyFileDownloader/actions/runs/53189202995) (53 passed, 1 skipped). Task 2.1 source/tests pending CI: list pagination totals, scope, stable sorting, corrected language/CSV genre filters, explicit external ID and ISO audit mapping, and internal-ID detail with related torrents. Enable the remaining mapping regression. No live database or external API calls.
 
 For each task:
 1. Read current feature HEAD and applicable instructions; review scope and resolve and document in-scope design decisions; request only necessary missing external inputs.

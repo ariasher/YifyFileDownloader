@@ -1,10 +1,15 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using YifyCommon.Models.Constants;
+using YifyCommon.Models.DataModels;
+using YifyCommon.Models.Utilities;
 
-namespace YifyCommon.Services.Contracts
+namespace YifyCommon.Services.Contracts;
+
+public interface IMovieDetailsService : IDataManipulationServiceAsync<MovieDetails>, IDataQueryService<MovieDetails>
 {
-    public interface IMovieDetailsService : IDataManipulationServiceAsync<Models.DataModels.MovieDetails>, 
-        IDataQueryService<Models.DataModels.MovieDetails>
-    {
-    }
+    Task<PagedResult<MovieDetails>> SearchAsync(int page, int limit, MetadataScope scope,
+        Expression<Func<MovieDetails, bool>>? condition, DataOrder order,
+        Expression<Func<MovieDetails, object>>[] keySelectors, CancellationToken cancellationToken = default);
+
+    Task<MovieDetails?> FindDetailAsync(long id, MetadataScope scope, CancellationToken cancellationToken = default);
 }
