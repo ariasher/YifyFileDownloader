@@ -51,8 +51,8 @@ public sealed class CollectionOrchestrator(IExternalMetadataClientFactory client
                 movies += committed.Movies;
                 torrents += committed.Torrents;
                 nextPage++;
-                log.Information("Page {Page} committed: {Movies} movies and {Torrents} torrents",
-                    requestedPage, committed.Movies, committed.Torrents);
+                log.Information("Page {Page} committed: {Movies} of {Received} movies and {Torrents} torrents",
+                    requestedPage, committed.Movies, page.Movies.Count, committed.Torrents);
                 Report(progress, new(requestedPage, pages, movies, torrents), log);
                 if (!page.HasMore) return Result(CollectionOutcome.Completed);
                 await Task.Delay(settings.DelayMilliseconds, token);

@@ -56,7 +56,7 @@ public class YTSDbContext : DbContext
             throw new InvalidOperationException("Hard deletion of movie or torrent metadata is not permitted.");
         }
 
-        this.AutoTruncateStringToMaxLength();
+        this.EnsureStringLengths();
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
 using YifyCommon.Collection;
 using YifyCommon.Models.Constants;
-using YifyCommon.Models.DataModels;
 using YifyCommon.Models.Utilities;
 using YifyCommon.Persistence;
 using YifyFileDownloader.Models.HelperModels;
@@ -15,12 +14,12 @@ public sealed class ApiService : IDisposable
     private readonly CollectionSettings settings;
     private readonly Lazy<ExternalMetadataClient> client;
     private readonly ILogger<ApiService> logger;
-    private readonly IDbContextFactory<YTSDbContext> contexts;
+    private readonly ICollectionPageSink sink;
 
     public ApiService(ApiSettings settings, ILogger<ApiService> logger, IDbContextFactory<YTSDbContext> contexts)
     {
         this.logger = logger;
-        this.contexts = contexts;
+        sink = new SqliteCollectionPageSink(contexts);
         if (!Enum.TryParse<MovieGenre>(settings.Genres.Replace('-', '_'), true, out var genre) || !Enum.IsDefined(genre))
             throw new ArgumentException("Invalid legacy collection genre.");
         this.settings = new CollectionSettings
@@ -32,19 +31,13 @@ public sealed class ApiService : IDisposable
         client = new(() => new ExternalMetadataClient(this.settings));
     }
 
-    public async Task<ExternalMoviePage> GetApiMoviesResponse(int page)
+    public async Task<(ExternalMoviePage Page, PageCommitResult Committed)> CollectPageAsync(int page, DateTime runStartedAt)
     {
         var result = await client.Value.FetchAsync(page);
-        var now = DateTime.UtcNow;
-        await using var db = await contexts.CreateDbContextAsync();
-        db.APIs.Add(new API
-        {
-            CreatedAt = now, UpdatedAt = now, Endpoint = settings.Endpoint,
-            Name = "Movies", Payload = result.Query, Response = result.RawJson
-        });
-        await db.SaveChangesAsync();
-        logger.LogInformation("Received and saved metadata response for page {Page}.", page);
-        return result;
+        var committed = await sink.CommitAsync(result, settings, runStartedAt, CancellationToken.None);
+        logger.LogInformation("Page {Page} committed: {Movies} of {Received} movies and {Torrents} torrents.",
+            page, committed.Movies, result.Movies.Count, committed.Torrents);
+        return (result, committed);
     }
 
     public void Dispose()

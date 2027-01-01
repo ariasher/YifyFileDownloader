@@ -2,7 +2,6 @@
 using Microsoft.Extensions.Logging;
 using System.Data;
 using YifyCommon.Exceptions;
-using YifyCommon.Collection;
 using YifyCommon.Models.DataModels;
 using YifyFileDownloader.Models.HelperModels;
 using YifyCommon.Persistence;
@@ -63,19 +62,8 @@ namespace YifyFileDownloader.Forms
                         _logger.LogInformation("API loop started.");
                         AddLineToTheTextbox($"Started calling API. Page {page}.");
 
-                        var apiResponse = await _apiService.GetApiMoviesResponse(page);
-                        _logger.LogInformation($"API response received for page {page}.");
-
-                        List<MovieDetails> movieDetails = MapApiData(apiResponse, now);
-                        _logger.LogInformation($"API response mapped for page {page}.");
-                        _logger.LogInformation($"Saving details to the DB.");
-
-                        await using (var context = await _contextFactory.CreateDbContextAsync())
-                        {
-                            await context.AddRangeAsync(movieDetails);
-                            await context.SaveChangesAsync();
-                        }
-                        _logger.LogInformation($"Saved details to the DB.");
+                        var (apiResponse, committed) = await _apiService.CollectPageAsync(page, now);
+                        AddLineToTheTextbox($"Page {page} saved: {committed.Movies} movies and {committed.Torrents} torrents.");
 
                         // Wait the configured delay before the next page.
                         reachedLastRead = !apiResponse.HasMore;
@@ -142,56 +130,6 @@ namespace YifyFileDownloader.Forms
             await using var context = await _contextFactory.CreateDbContextAsync();
             await context.AddAsync(log);
             await context.SaveChangesAsync();
-        }
-
-        private List<MovieDetails> MapApiData(ExternalMoviePage moviesResponse, DateTime instanceTime)
-        {
-            List<MovieDetails> movies = new();
-
-            foreach (var movie in moviesResponse.Movies)
-            {
-                if (movie.Torrents == null || movie.Torrents.Count == 0)
-                {
-                    _logger.LogInformation($"No torrent for movie {movie.Id} - {movie.Title}.");
-                    continue;
-                }
-
-                var movieDetails = new MovieDetails();
-                movieDetails.Title = movie.Title ?? throw new ApiException("Missing movie Title.");
-                movieDetails.EnglishTitle = movie.EnglishTitle ?? throw new ApiException("Missing movie EnglishTitle.");
-                movieDetails.Genres = string.Join(",", movie.Genres ?? new List<string>());
-                movieDetails.CreatedAt = instanceTime;
-                movieDetails.ImdbCode = movie.ImdbCode ?? throw new ApiException("Missing movie ImdbCode.");
-                movieDetails.Language = movie.Language ?? throw new ApiException("Missing movie Language.");
-                movieDetails.LongTitle = movie.LongTitle ?? throw new ApiException("Missing movie LongTitle.");
-                movieDetails.MId = movie.Id ?? throw new ApiException("Missing external ID.");
-                movieDetails.Rating = movie.Rating ?? throw new ApiException("Missing rating.");
-                movieDetails.Runtime = movie.Runtime ?? throw new ApiException("Missing runtime.");
-                movieDetails.UpdatedAt = instanceTime;
-                movieDetails.Url = movie.Url ?? throw new ApiException("Missing movie Url.");
-                movieDetails.Year = movie.Year ?? throw new ApiException("Missing release year.");
-
-                movieDetails.Torrents = new List<TorrentDetails>();
-
-                foreach (var torrent in movie.Torrents)
-                {
-                    var torrentDetails = new TorrentDetails
-                    {
-                        CreatedAt = instanceTime,
-                        Hash = torrent.Hash ?? throw new ApiException("Missing torrent Hash."),
-                        Quality = torrent.Quality ?? throw new ApiException("Missing torrent Quality."),
-                        Type = torrent.Type ?? throw new ApiException("Missing torrent Type."),
-                        UpdatedAt = instanceTime,
-                        URL = torrent.Url ?? throw new ApiException("Missing torrent Url.")
-                    };
-
-                    movieDetails.Torrents.Add(torrentDetails);
-                }
-
-                movies.Add(movieDetails);
-            }
-
-            return movies;
         }
 
         /// <summary>

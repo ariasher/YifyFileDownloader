@@ -1,5 +1,6 @@
 ﻿using YifyApi.Utilities.Helpers.ControllerHelpers;
 using YifyCommon.Repositories;
+using YifyCommon.Collection;
 using YifyCommon.Repositories.Contracts;
 using YifyCommon.Services;
 using YifyCommon.Services.Contracts;
@@ -14,6 +15,9 @@ namespace YifyApi.Extensions
             service.AddScoped<BulkMetadataService>();
             service.AddScoped<DuplicateReviewService>();
             service.AddScoped<ApplicationSettingsService>();
+            service.AddSingleton<IExternalMetadataClientFactory, ExternalMetadataClientFactory>();
+            service.AddScoped<ICollectionPageSink, SqliteCollectionPageSink>();
+            service.AddScoped<CollectionOrchestrator>();
             service.AddScoped(typeof(IRepository<>), typeof(Repository<>));
             service.AddScoped(typeof(IRepositoryAsync<>), typeof(RepositoryAsync<>));
             service.AddScoped(typeof(IRepositoryQueryable<>), typeof(RepositoryQueryable<>));
