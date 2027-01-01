@@ -150,9 +150,9 @@ public class MetadataMigrationTests
               '2025-01-01 12:00:00','2025-02-01 00:00:00');
 
             INSERT INTO API (ID, API_NAME, API_ENDPOINT, API_PAYLOAD, API_RESPONSE, IS_ACTIVE, CREATED_AT, UPDATED_AT)
-              VALUES (301,'Movies','https://example.invalid','page=1','{}',1,'2025-01-01 12:00:00','2025-01-01 12:00:00');
+              VALUES (301,'Movies','https://example.invalid','page=1',{0},1,'2025-01-01 12:00:00','2025-01-01 12:00:00');
             INSERT INTO INSTANCE_LOGS (ID, RAN_SUCCESSFULLY, IS_ACTIVE, CREATED_AT, UPDATED_AT)
               VALUES (401,1,1,'2025-01-01 12:00:00','2025-01-01 12:00:00');
-            """);
+            """, "{}");
     }
 }
