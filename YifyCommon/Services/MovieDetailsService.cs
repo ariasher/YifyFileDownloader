@@ -42,6 +42,17 @@ public class MovieDetailsService(IRepositoryContainer<MovieDetails> container, Y
         return new PagedResult<MovieDetails>(items, count, page, limit);
     }
 
+    public Task<List<MovieDetails>> ExportAsync(MetadataScope scope, Expression<Func<MovieDetails, bool>>? condition,
+        DataOrder order, Expression<Func<MovieDetails, object>>[] keySelectors, long[]? ids,
+        CancellationToken cancellationToken = default)
+    {
+        var query = ScopedQuery(scope);
+        if (condition is not null) query = query.Where(condition);
+        if (ids is not null) query = query.Where(movie => ids.Contains(movie.Id));
+        return query.ApplyDataOrder(order, keySelectors).Take(MetadataExportLimits.MaxRecords + 1)
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<MovieDetails?> FindDetailAsync(long id, MetadataScope scope, CancellationToken cancellationToken = default)
     {
         var query = ScopedQuery(scope).Where(movie => movie.Id == id);

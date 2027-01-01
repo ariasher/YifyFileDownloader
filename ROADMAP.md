@@ -20,7 +20,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 - [x] 2.2 Movie creation and modification (CI 53190427407 passed all 68 tests; 60 warnings, 0 errors).
 - [x] 2.3 Movie activation/deactivation, soft deletion with child handling and restoration (CI 53190925550 passed all 72 tests, 61 warnings, 0 errors).
 - [x] 2.4 Torrent metadata retrieval, create/update, activation/deactivation, soft deletion and restoration (CI 53191481180 passed all 77 tests, 61 warnings, 0 errors).
-- [ ] 2.5 Bulk operations and outcome contract.
+- [x] 2.5 Bulk operations and outcome contract (CI 53192275886 passed all 82 tests; 61 warnings, 0 errors).
 - [ ] 2.6 CSV/XML/JSON exports.
 - [ ] 2.7 Duplicate review APIs (manual review and soft deletion; not automatic collection-time deduplication).
 
@@ -78,7 +78,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 
 ## Progress and task checklist
 
-Current task: **2.5 — Bulk operations**. Task 2.4 verified in [CI 53191481180](https://github.com/ariasher/YifyFileDownloader/actions/runs/53191481180) (77 passed). Task 2.5 source/tests pending CI: bounded explicit ID selection, atomic batch lifecycle transitions for movies/torrents, ordered per-record outcomes, preflight conflict handling and rollback on persistence failure.
+Current task: **2.6 — Exports**. Task 2.5 verified in [CI 53192275886](https://github.com/ariasher/YifyFileDownloader/actions/runs/53192275886) (82 passed). Task 2.6 source/tests pending CI: bounded filtered or selected metadata export, CSV/XML/JSON, file downloads and explicit rejection of incomplete selections or oversized results.
 
 For each task:
 1. Read current feature HEAD and applicable instructions; review scope and resolve and document in-scope design decisions; request only necessary missing external inputs.

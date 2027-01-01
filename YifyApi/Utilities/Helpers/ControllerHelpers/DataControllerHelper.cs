@@ -26,6 +26,15 @@ public class DataControllerHelper(IMovieDetailsService movies, IMapper mapper)
         return new PagedResult<MovieDTO>(mapper.Map<List<MovieDTO>>(result.Items), result.TotalCount, result.Page, result.Limit);
     }
 
+    public async Task<List<MovieDTO>> ExportMovies(MetadataScope scope, MoviesRequestFilter? filter, long[]? ids,
+        CancellationToken token)
+    {
+        var order = filter?.SortingFilter?.DataOrder is { } value ? Enum.Parse<DataOrder>(value) : DataOrder.Ascending;
+        var keys = filter?.SortingFilter is { } sorting ? GetKeySelectors(sorting) : [];
+        return mapper.Map<List<MovieDTO>>(await movies.ExportAsync(scope,
+            filter is null ? null : GetFilterExpressionTree(filter), order, keys, ids, token));
+    }
+
     public async Task<MovieWithTorrentDTO?> GetMovie(long id, MetadataScope scope, CancellationToken token = default)
     {
         var movie = await movies.FindDetailAsync(id, scope, token);

@@ -34,6 +34,24 @@ public class TorrentDetailsService(IRepositoryContainer<TorrentDetails> containe
     {
         if (page < 1) throw new ArgumentOutOfRangeException(nameof(page));
         if (limit is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(limit));
+        var (query, key) = FilteredQuery(scope, criteria);
+        var count = await query.LongCountAsync(cancellationToken);
+        var items = await query.ApplyDataOrder(criteria.Order, key).Paginate(page, limit).ToListAsync(cancellationToken);
+        return new(items, count, page, limit);
+    }
+
+    public Task<List<TorrentDetails>> ExportAsync(MetadataScope scope, TorrentSearchCriteria criteria, long[]? ids,
+        CancellationToken cancellationToken = default)
+    {
+        var (query, key) = FilteredQuery(scope, criteria);
+        if (ids is not null) query = query.Where(t => ids.Contains(t.Id));
+        return query.ApplyDataOrder(criteria.Order, key).Take(MetadataExportLimits.MaxRecords + 1)
+            .ToListAsync(cancellationToken);
+    }
+
+    private (IQueryable<TorrentDetails> Query, Expression<Func<TorrentDetails, object>> Key) FilteredQuery(
+        MetadataScope scope, TorrentSearchCriteria criteria)
+    {
         if (criteria.MovieId is <= 0) throw new ArgumentOutOfRangeException(nameof(criteria.MovieId));
         if (!Enum.IsDefined(criteria.Order)) throw new ArgumentOutOfRangeException(nameof(criteria.Order));
 
@@ -66,9 +84,7 @@ public class TorrentDetailsService(IRepositoryContainer<TorrentDetails> containe
             _ => throw new ArgumentOutOfRangeException(nameof(criteria.Sort))
         };
 
-        var count = await query.LongCountAsync(cancellationToken);
-        var items = await query.ApplyDataOrder(criteria.Order, key).Paginate(page, limit).ToListAsync(cancellationToken);
-        return new(items, count, page, limit);
+        return (query, key);
     }
 
     public Task<TorrentDetails?> FindDetailAsync(long id, MetadataScope scope, CancellationToken cancellationToken = default) =>

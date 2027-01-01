@@ -11,6 +11,10 @@ public interface IMovieDetailsService : IDataManipulationServiceAsync<MovieDetai
         Expression<Func<MovieDetails, bool>>? condition, DataOrder order,
         Expression<Func<MovieDetails, object>>[] keySelectors, CancellationToken cancellationToken = default);
 
+    Task<List<MovieDetails>> ExportAsync(MetadataScope scope, Expression<Func<MovieDetails, bool>>? condition,
+        DataOrder order, Expression<Func<MovieDetails, object>>[] keySelectors, long[]? ids,
+        CancellationToken cancellationToken = default);
+
     Task<MovieDetails?> FindDetailAsync(long id, MetadataScope scope, CancellationToken cancellationToken = default);
     Task<MovieDetails> CreateAsync(MovieMetadataInput input, CancellationToken cancellationToken = default);
     Task<MetadataWriteResult<MovieDetails>> UpdateAsync(long id, MovieMetadataInput input, CancellationToken cancellationToken = default);
