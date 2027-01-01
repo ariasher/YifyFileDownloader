@@ -77,6 +77,41 @@ namespace YifyCommon.Migrations
                     b.ToTable("API");
                 });
 
+            modelBuilder.Entity("YifyCommon.Models.DataModels.ApplicationSettingsRow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedNever()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("ID");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("PAYLOAD");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("REVISION");
+
+                    b.Property<int>("SchemaVersion")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("SCHEMA_VERSION");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("UPDATED_AT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("APPLICATION_SETTINGS", t =>
+                        {
+                            t.HasCheckConstraint("CK_APPLICATION_SETTINGS_REVISION", "REVISION > 0");
+                            t.HasCheckConstraint("CK_APPLICATION_SETTINGS_SCHEMA", "SCHEMA_VERSION > 0");
+                            t.HasCheckConstraint("CK_APPLICATION_SETTINGS_SINGLETON", "ID = 1");
+                        });
+                });
+
             modelBuilder.Entity("YifyCommon.Models.DataModels.InstanceLogs", b =>
                 {
                     b.Property<long>("Id")

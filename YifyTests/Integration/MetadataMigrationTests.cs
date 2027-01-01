@@ -9,7 +9,8 @@ namespace YifyTests.Integration;
 public class MetadataMigrationTests
 {
     private const string Initial = "20231102161733_Initial";
-    private const string Latest = "20270102000000_MetadataLifecycle";
+    private const string Lifecycle = "20270102000000_MetadataLifecycle";
+    private const string Latest = "20270102010000_ApplicationSettings";
 
     private static DbContextOptions<YTSDbContext> Options(string path) =>
         new DbContextOptionsBuilder<YTSDbContext>().UseSqlite(ConnectionString(path)).Options;
@@ -32,9 +33,10 @@ public class MetadataMigrationTests
         Assert.False(db.Database.HasPendingModelChanges());
         await db.Database.MigrateAsync();
 
-        Assert.Equal(new[] { Initial, Latest }, await db.Database.GetAppliedMigrationsAsync());
+        Assert.Equal(new[] { Initial, Lifecycle, Latest }, await db.Database.GetAppliedMigrationsAsync());
         Assert.Empty(await db.MovieDetails.ToListAsync());
         Assert.Empty(await db.TorrentDetails.ToListAsync());
+        Assert.Empty(await db.ApplicationSettings.ToListAsync());
     }
 
     [Fact]
@@ -65,7 +67,7 @@ public class MetadataMigrationTests
             await using (var upgraded = new YTSDbContext(Options(copyPath)))
             {
                 await upgraded.Database.MigrateAsync();
-                Assert.Equal(new[] { Initial, Latest }, await upgraded.Database.GetAppliedMigrationsAsync());
+                Assert.Equal(new[] { Initial, Lifecycle, Latest }, await upgraded.Database.GetAppliedMigrationsAsync());
 
                 var movies = await upgraded.MovieDetails.AsNoTracking()
                     .Include(movie => movie.Torrents).OrderBy(movie => movie.Id).ToListAsync();
@@ -86,6 +88,7 @@ public class MetadataMigrationTests
                 Assert.NotNull(torrents[1].DeletedAt);
                 Assert.Equal(1, await upgraded.APIs.CountAsync());
                 Assert.Equal(1, await upgraded.InstanceLogs.CountAsync());
+                Assert.Empty(await upgraded.ApplicationSettings.ToListAsync());
 
                 await Assert.ThrowsAsync<SqliteException>(() =>
                     upgraded.Database.ExecuteSqlRawAsync("DELETE FROM MOVIE_DETAILS WHERE ID = 101"));
@@ -103,6 +106,7 @@ public class MetadataMigrationTests
             {
                 await reupgraded.Database.MigrateAsync();
                 Assert.Equal(2, await reupgraded.TorrentDetails.CountAsync());
+                Assert.Empty(await reupgraded.ApplicationSettings.ToListAsync());
             }
 
             // The source copy is still exactly at the legacy schema and row counts.

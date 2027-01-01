@@ -6,6 +6,10 @@ The API and Windows Forms application share one SQLite database. Migrations must
 
 `20270102000000_MetadataLifecycle` upgrades the existing `20231102161733_Initial` schema. It preserves internal IDs and foreign keys, external identifiers (including duplicates), existing timestamps/activation/deletion state, raw API responses and instance logs. It adds non-unique lookup/lifecycle indexes, a restrictive parent foreign key, and a `DELETED_BY_MOVIE` provenance flag defaulting to false on legacy records. Legacy deletion provenance is unknown: do not guess or automatically restore old deleted records.
 
+## Shared settings migration
+
+`20270102010000_ApplicationSettings` adds a versioned singleton settings table; existing metadata is unchanged. The row is optional until an explicit settings save. No endpoint or machine-specific directory is imported automatically. A downgrade removes persisted settings, so retain a verified backup or export the configuration before any deliberate downgrade. Isolated tests exercise fresh migration, upgrade from legacy, downgrade/re-upgrade, and settings persistence.
+
 ## Shared path configuration
 
 Set `YIFY_DB_PATH` to the verified absolute SQLite path in both application environments to use exactly the same file. If unset, each host can use an explicit connection string; otherwise both use the per-user local application data directory under `YifyFileDownloader/ytsdb.db`. Runtime uses ReadWrite mode and will not create a missing file. To initialize a new installation, deliberately migrate an explicit new file before starting either host. The previously bundled database is not copied to build output. Do not move or overwrite an existing database blindly.
@@ -21,7 +25,7 @@ From the backend repository's `YifyApi` directory after restore/build, the local
 
 ```powershell
 dotnet tool restore
-dotnet tool run dotnet-ef database update 20270102000000_MetadataLifecycle --project ../YifyCommon --startup-project . --connection "Data Source=C:\path\to\isolated-working-copy.sqlite;Foreign Keys=True"
+dotnet tool run dotnet-ef database update 20270102010000_ApplicationSettings --project ../YifyCommon --startup-project . --connection "Data Source=C:\path\to\isolated-working-copy.sqlite;Foreign Keys=True"
 ```
 
 Replace the illustrative path with the verified absolute path. Local bootstrap/logging settings must be valid for the EF design-time host; the connection override targets the specified database. Do not run the command unchanged. Do not copy a repository-provided database over an existing database.

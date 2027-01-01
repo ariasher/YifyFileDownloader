@@ -22,7 +22,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 - [x] 2.4 Torrent metadata retrieval, create/update, activation/deactivation, soft deletion and restoration (CI 53191481180 passed all 77 tests, 61 warnings, 0 errors).
 - [x] 2.5 Bulk operations and outcome contract (CI 53192275886 passed all 82 tests; 61 warnings, 0 errors).
 - [x] 2.6 CSV/XML/JSON exports (CI 53193133714 passed all 86 tests; 61 warnings, 0 errors).
-- [ ] 2.7 Duplicate review APIs (manual review and soft deletion; not automatic collection-time deduplication).
+- [x] 2.7 Duplicate review APIs (manual review and soft deletion; not automatic collection-time deduplication; CI 53193889843 passed all 92 tests, 61 warnings, 0 errors).
 
 ## Phase 3 — Shared services and configuration
 
@@ -78,7 +78,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 
 ## Progress and task checklist
 
-Current task: **2.7 — Duplicate review**. Task 2.6 verified in [CI 53193133714](https://github.com/ariasher/YifyFileDownloader/actions/runs/53193133714) (86 passed). Task 2.7 source/tests pending CI: read-only candidate groups by external movie ID, normalized IMDb code or normalized torrent hash, separately paginated group members and reuse of existing manual soft-delete operations.
+Current task: **3.1 — Shared settings**. Phase 2 completed; task 2.7 verified in [CI 53193889843](https://github.com/ariasher/YifyFileDownloader/actions/runs/53193889843) (92 passed). Task 3.1 source/migration/tests pending CI: shared singleton versioned settings, validated safe defaults, stale-write protection, immutable per-execution snapshots and isolated migration tests.
 
 For each task:
 1. Read current feature HEAD and applicable instructions; review scope and resolve and document in-scope design decisions; request only necessary missing external inputs.

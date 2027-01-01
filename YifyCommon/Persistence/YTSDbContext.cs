@@ -29,6 +29,20 @@ public class YTSDbContext : DbContext
             "DELETED_BY_MOVIE = 0 OR DELETED_AT IS NOT NULL"));
 
         modelBuilder.Entity<API>().Property(b => b.Response).HasColumnType("blob");
+
+        var settings = modelBuilder.Entity<ApplicationSettingsRow>();
+        settings.ToTable("APPLICATION_SETTINGS", table =>
+        {
+            table.HasCheckConstraint("CK_APPLICATION_SETTINGS_SINGLETON", "ID = 1");
+            table.HasCheckConstraint("CK_APPLICATION_SETTINGS_REVISION", "REVISION > 0");
+            table.HasCheckConstraint("CK_APPLICATION_SETTINGS_SCHEMA", "SCHEMA_VERSION > 0");
+        });
+        settings.HasKey(row => row.Id);
+        settings.Property(row => row.Id).HasColumnName("ID").ValueGeneratedNever();
+        settings.Property(row => row.SchemaVersion).HasColumnName("SCHEMA_VERSION");
+        settings.Property(row => row.Revision).HasColumnName("REVISION").IsConcurrencyToken();
+        settings.Property(row => row.UpdatedAt).HasColumnName("UPDATED_AT");
+        settings.Property(row => row.Payload).HasColumnName("PAYLOAD").IsRequired();
     }
 
     // Movie/torrent data must be removed logically through lifecycle services.
@@ -57,6 +71,7 @@ public class YTSDbContext : DbContext
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
+    public DbSet<ApplicationSettingsRow> ApplicationSettings { get; set; }
     public DbSet<API> APIs { get; set; }
     public DbSet<MovieDetails> MovieDetails { get; set; }
     public DbSet<TorrentDetails> TorrentDetails { get; set; }
