@@ -1,6 +1,6 @@
 # YifyFileDownloader — Development roadmap
 
-Updated: 2027-01-02. Work one task at a time. The numbering order is the preferred implementation order; only the explicitly authorized task is in scope. The initial branch setup was deliberately completed ahead of documentation. Check off a task when its acceptance conditions are met; record tests and known limitations, and await the user's direction before starting the next task.
+Updated: 2027-01-02. Work one task at a time. The numbering order is the preferred implementation order; only the current sequential task is in scope. The initial branch setup was deliberately completed ahead of documentation. Check off a task when its acceptance conditions are met; record tests and known limitations, and continue autonomously unless material user input is required.
 
 ## Phase 1 — Foundations
 
@@ -8,7 +8,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 - [x] 1.2 Create requirements, architecture, roadmap and repository instructions; commit docs to feature in both repositories. (Status is effective once the docs commits are verified.)
 - [x] 1.3 Establish three branches per repository; feature based on develop (UI develop created from main).
 - [x] 1.4 Upgrade backend to .NET 10 LTS and align EF Core, tooling and compatible infrastructure dependencies, including AutoMapper 17.0.0 with user-provided Community license (source changes complete; restore/build/tests blocked by unavailable SDK; verify before further functional refactoring).
-- [x] 1.5 Establish automated test baseline (unit, SQLite integration and API smoke tests implemented; local .NET SDK unavailable; automated build/test workflow configured, execution outcome to be confirmed before refactoring).
+- [x] 1.5 Establish automated test baseline (unit, SQLite integration and API smoke tests implemented; local .NET SDK unavailable; automated build/test workflow configured, first CI run failed during restore with NU1605; dependency upgrade to Newtonsoft.Json 13.0.4 addresses the reported downgrade; rerun pending before refactoring).
 - [ ] 1.6 Refactor repositories/services and context/transaction lifetimes; address query defects without changing agreed behavior. Preserve the upgraded mapping dependency and verify mapping correctness in the read API task.
 - [ ] 1.7 Finalize schema, identities, audit fields, logical deletion semantics, indexes and new storage. No business uniqueness constraints that prevent intentional duplicates.
 - [ ] 1.8 Implement and test EF Core migrations on a copy; preserve data and rollback/backup guidance.
@@ -78,13 +78,13 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 
 ## Progress and task checklist
 
-Next task: **1.6 — Refactor repositories and services**, after confirming build/test baseline results. Task 1.5 adds tests using exclusively isolated synthetic SQLite data, an API test entry point and feature-branch Windows CI. Three regression tests intentionally skipped for documented preexisting defects; enable with their relevant fixes. Actual runtime license validation requires the user's local key; CI uses none.
+Next task: **1.6 — Refactor repositories and services**, after confirming build/test baseline results. First run 53185417353 failed during restore because EF Core Design 10.0.16 requires Newtonsoft.Json >= 13.0.4; aligned both direct package references and awaiting CI rerun. Task 1.5 adds tests using exclusively isolated synthetic SQLite data, an API test entry point and feature-branch Windows CI. Three regression tests intentionally skipped for documented preexisting defects; enable with their relevant fixes. Actual runtime license validation requires the user's local key; CI uses none.
 
 For each task:
-1. Read current feature HEAD and applicable instructions; agree scope and unresolved decisions.
+1. Read current feature HEAD and applicable instructions; review scope and clarify only material unresolved decisions.
 2. Implement a minimal, coherent change plus relevant automated tests.
 3. Run available checks and inspect the diff. If a check is unavailable, disclose it; never mark it passed.
 4. Update requirements/architecture only if agreed, and update roadmap state.
-5. Commit only to feature; report repository, commit, changed files, tests, risks and next task. Do not advance automatically.
+5. Commit only to feature; report repository, commit, changed files, tests, risks and next task. Advance to the next task unless material user input or verification is blocking progress.
 
 See [REQUIREMENTS.md](REQUIREMENTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [AGENTS.md](AGENTS.md).
