@@ -14,7 +14,7 @@ namespace YifyApi.Validations
         private const int MAX_RATING = 10;
 
         private const int MIN_YEAR = 1900;
-        private static readonly int MAX_YEAR = DateTime.Now.Year;
+        private static readonly int MAX_YEAR = DateTime.UtcNow.Year;
 
         private const int MIN_LENGTH = 0;
         private const int MAX_LENGTH = 500;
@@ -43,11 +43,11 @@ namespace YifyApi.Validations
         private readonly string MAX_TITLE_MESSAGE = $"Maximum length of title should be {MAX_TITLE_LENGTH}.";
         private readonly string MAX_SORTING_FIELDS_MESSAGE = $"Maximum number of sorting fields allowed is {MAX_SORTING_FIELDS}.";
 
-        private readonly string LANGUAGE_INVALID_MESSAGE = "Language {language} is invalid.";
-        private readonly string GENRE_INVALID_MESSAGE = "Genre {genre} is invalid.";
+        private readonly string LANGUAGE_INVALID_MESSAGE = "Language {0} is invalid.";
+        private readonly string GENRE_INVALID_MESSAGE = "Genre {0} is invalid.";
 
-        private readonly string DATA_ORDERING_INVALID_MESSAGE = "Data Ordering {order} is invalid.";
-        private readonly string SORT_FIELDS_INVALID_MESSAGE = "Sort Field {field} is invalid.";
+        private readonly string DATA_ORDERING_INVALID_MESSAGE = "Data Ordering {0} is invalid.";
+        private readonly string SORT_FIELDS_INVALID_MESSAGE = "Sort Field {0} is invalid.";
 
         private readonly MoviesRequestFilter _filter;
 
@@ -61,15 +61,15 @@ namespace YifyApi.Validations
             var result = ValidationResult.GetDefaultResult();
 
             // Validate rating
-            if (_filter.MinRating.HasValue && _filter.MinRating.Value < MIN_RATING)
+            if (_filter.MinRating.HasValue && (_filter.MinRating.Value < MIN_RATING || _filter.MinRating.Value > MAX_RATING))
             {
-                result.Errors!.Add(MIN_RATING_MESSAGE);
+                result.Errors!.Add(MIN_MAX_RATING_MESSAGE);
                 result.Status = false;
             }
 
-            if (_filter.MaxRating.HasValue && _filter.MaxRating.Value > MAX_RATING)
+            if (_filter.MaxRating.HasValue && (_filter.MaxRating.Value < MIN_RATING || _filter.MaxRating.Value > MAX_RATING))
             {
-                result.Errors!.Add(MAX_RATING_MESSAGE);
+                result.Errors!.Add(MIN_MAX_RATING_MESSAGE);
                 result.Status = false;
             }
 
@@ -82,15 +82,15 @@ namespace YifyApi.Validations
             }
 
             // Validate year
-            if (_filter.MinYear.HasValue && _filter.MinYear.Value < MIN_YEAR)
+            if (_filter.MinYear.HasValue && (_filter.MinYear.Value < MIN_YEAR || _filter.MinYear.Value > MAX_YEAR))
             {
-                result.Errors!.Add(MIN_YEAR_MESSAGE);
+                result.Errors!.Add(MIN_MAX_YEAR_MESSAGE);
                 result.Status = false;
             }
 
-            if (_filter.MaxYear.HasValue && _filter.MaxYear.Value > MAX_YEAR)
+            if (_filter.MaxYear.HasValue && (_filter.MaxYear.Value < MIN_YEAR || _filter.MaxYear.Value > MAX_YEAR))
             {
-                result.Errors!.Add(MAX_YEAR_MESSAGE);
+                result.Errors!.Add(MIN_MAX_YEAR_MESSAGE);
                 result.Status = false;
             }
 
@@ -103,15 +103,15 @@ namespace YifyApi.Validations
             }
 
             // Validate length
-            if (_filter.MinLength.HasValue && _filter.MinLength.Value < MIN_LENGTH)
+            if (_filter.MinLength.HasValue && (_filter.MinLength.Value < MIN_LENGTH || _filter.MinLength.Value > MAX_LENGTH))
             {
-                result.Errors!.Add(MIN_LENGTH_MESSAGE);
+                result.Errors!.Add(MIN_MAX_LENGTH_MESSAGE);
                 result.Status = false;
             }
 
-            if (_filter.MaxLength.HasValue && _filter.MaxLength.Value > MAX_LENGTH)
+            if (_filter.MaxLength.HasValue && (_filter.MaxLength.Value < MIN_LENGTH || _filter.MaxLength.Value > MAX_LENGTH))
             {
-                result.Errors!.Add(MAX_LENGTH_MESSAGE);
+                result.Errors!.Add(MIN_MAX_LENGTH_MESSAGE);
                 result.Status = false;
             }
 
@@ -248,7 +248,10 @@ namespace YifyApi.Validations
                 }
             }
 
-            _filter.Title = _filter.Title?.ToUpper()?.Trim();
+            if (_filter.Languages is { Length: 0 }) _filter.Languages = null;
+            if (_filter.Genres is { Length: 0 }) _filter.Genres = null;
+
+            _filter.Title = _filter.Title?.Trim().ToUpperInvariant();
 
             if (_filter.SortingFilter == null)
             {
@@ -257,7 +260,7 @@ namespace YifyApi.Validations
 
             _filter.SortingFilter.DataOrder = string.IsNullOrWhiteSpace(_filter.SortingFilter.DataOrder) ? DataOrder.Ascending.Name() : _filter.SortingFilter.DataOrder.Trim();
 
-            if (_filter.SortingFilter.Fields == null)
+            if (_filter.SortingFilter.Fields is null or { Length: 0 })
             {
                 _filter.SortingFilter.Fields = [nameof(MovieDetails.Id)];
             }

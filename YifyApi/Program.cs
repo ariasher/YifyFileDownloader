@@ -1,30 +1,45 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Serilog.Events;
+using System.Net;
 using System.Text.Json.Serialization;
 using YifyApi.Extensions;
+using YifyApi.Utilities.Helpers;
 using YifyCommon.Extensions;
 using YifyCommon.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
-//builder.Services.AddLogging(config => config.AddConsole());
-// Add services to the container.
+
+// Use a single explicit URL configuration path; Kestrel endpoint overrides could bypass it.
+if (builder.Configuration.GetSection("Kestrel:Endpoints").GetChildren().Any())
+    throw new InvalidOperationException("Use loopback URLs instead of Kestrel endpoint overrides for the local API.");
+
+builder.WebHost.UseUrls(LocalApiBinding.ResolveUrls(builder.Configuration["urls"]));
 Log.Logger = BuildLogger(builder.Configuration);
+builder.Logging.ClearProviders();
+builder.Logging.AddSerilog(Log.Logger);
 
 builder.Services
     .AddControllers()
     .AddJsonOptions(options =>
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter())
-    );
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var errors = context.ModelState.Values
+                .SelectMany(value => value.Errors)
+                .Select(error => string.IsNullOrWhiteSpace(error.ErrorMessage)
+                    ? "Invalid request value." : error.ErrorMessage)
+                .ToArray();
+            return new BadRequestObjectResult(ResponseHelper.GetErrorResponse("Validation error.", errors));
+        };
+    });
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options => options.EnableAnnotations());
-builder.Services.AddLogging(config =>
-{
-    config.AddSerilog();
-});
-
 builder.Services.AddApiVersioning(config =>
 {
     config.DefaultApiVersion = new ApiVersion(1, 0);
@@ -35,53 +50,59 @@ builder.Services.AddApiVersioning(config =>
         new HeaderApiVersionReader("api-version"));
 }).AddMvc();
 
-builder.Services.AddDbContext<YTSDbContext>(options =>
-{
-    string connectionString = builder.Configuration.GetValue<string>("ConnectionStrings:LocalDb") ?? string.Empty;
-    options.UseSqlite(connectionString);
-});
+var connectionString = DatabaseBootstrap.ResolveConnectionString(
+    builder.Configuration.GetConnectionString("LocalDb"),
+    Environment.GetEnvironmentVariable(DatabaseBootstrap.DatabasePathVariable));
+builder.Services.AddDbContext<YTSDbContext>(options => options.UseSqlite(connectionString));
 
 builder.Services.AddServices();
 // AutoMapper discovers its license from AUTOMAPPER_LICENSE_KEY or LUCKYPENNY_LICENSE_KEY.
-// Never hardcode a license key or include it in committed configuration.
 builder.Services.AddAutoMapper(_ => { }, AppDomain.CurrentDomain.GetAssemblies());
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
+{
+    context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+    await context.Response.WriteAsJsonAsync(ResponseHelper.GetErrorResponse("An unexpected error occurred."));
+}));
+
+// Defense in depth: do not serve non-loopback network clients even if server configuration changes.
+app.Use(async (context, next) =>
+{
+    var remote = context.Connection.RemoteIpAddress;
+    if (remote is not null && !IPAddress.IsLoopback(remote))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await context.Response.WriteAsJsonAsync(ResponseHelper.GetErrorResponse("Local access only."));
+        return;
+    }
+    await next(context);
+});
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
-
+// HTTP on loopback is supported; HTTPS is available when explicitly configured locally.
 app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();
 
 Serilog.Core.Logger BuildLogger(IConfiguration configuration)
 {
     var settings = configuration.GetSerilogSettings();
-    var restrictedToLevel = settings.SerilogMinimumLevel.ToEnum<LogEventLevel>();
-    var rollingIntervalValue = settings.SerilogRollingInterval.ToEnum<RollingInterval>();
-
     return new LoggerConfiguration()
-                    // add console as logging target
-                    .WriteTo.Console()
-                    // add a rolling file for all logs
-                    .WriteTo.File(settings.SerilogFilePath,
-                                  restrictedToMinimumLevel: restrictedToLevel,
-                                  rollingInterval: rollingIntervalValue,
-                                  shared: settings.SerilogFileSharedBoolean,
-                                  fileSizeLimitBytes: settings.SerilogFileSizeLimitBytesLong,
-                                  rollOnFileSizeLimit: settings.SerilogRollOnFileSizeLimitBoolean)
-                    // set default minimum level
-                    .MinimumLevel.Information()
-                    .CreateLogger();
+        .WriteTo.File(settings.SerilogFilePath,
+            restrictedToMinimumLevel: settings.SerilogMinimumLevel.ToEnum<LogEventLevel>(),
+            rollingInterval: settings.SerilogRollingInterval.ToEnum<RollingInterval>(),
+            shared: settings.SerilogFileSharedBoolean,
+            fileSizeLimitBytes: settings.SerilogFileSizeLimitBytesLong,
+            rollOnFileSizeLimit: settings.SerilogRollOnFileSizeLimitBoolean)
+        .MinimumLevel.Information()
+        .CreateLogger();
 }
 
 // Expose the application entry point to ASP.NET Core integration tests.

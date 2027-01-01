@@ -57,12 +57,47 @@ public class RequestValidationTests
         Assert.NotEmpty(result.Errors!);
     }
 
-    [Fact(Skip = "Known defect from task 1.1: invalid language triggers malformed string.Format. Enable after filter fix in task 1.9/2.1.")]
+    [Fact]
     public void InvalidLanguage_ReturnsValidationErrorWithoutThrowing()
     {
         var result = new ValidateMovieFilter(new MoviesRequestFilter { Languages = ["not-a-language-code"] }).Validate();
 
         Assert.False(result.Status);
         Assert.NotEmpty(result.Errors!);
+    }
+    [Theory]
+    [InlineData(11, null)]
+    [InlineData(null, 4)]
+    public void OneSidedRatingOutsideBounds_IsRejected(int? min, int? max)
+    {
+        var validator = new ValidateMovieFilter(new MoviesRequestFilter { MinRating = min, MaxRating = max });
+        Assert.False(validator.Validate().Status);
+    }
+
+    [Fact]
+    public void InvalidGenreAndSorting_ReturnStructuredErrors()
+    {
+        var filter = new MoviesRequestFilter
+        {
+            Genres = ["invalid"], SortingFilter = new SortingFilter { Fields = ["invalid"], DataOrder = "invalid" }
+        };
+        var result = new ValidateMovieFilter(filter).Validate();
+        Assert.False(result.Status);
+        Assert.Equal(3, result.Errors!.Count);
+    }
+
+    [Fact]
+    public void RequestDefaultsAndEmptyArrays_AreUsable()
+    {
+        var request = new BaseRequestDTO();
+        Assert.Equal(10, request.Limit);
+        Assert.Equal(1, request.Page);
+        var filter = new MoviesRequestFilter { Genres = [], Languages = [], SortingFilter = new SortingFilter { Fields = [] } };
+        var validator = new ValidateMovieFilter(filter);
+        Assert.True(validator.Validate().Status);
+        validator.CleanUp();
+        Assert.Null(filter.Genres);
+        Assert.Null(filter.Languages);
+        Assert.Equal(new[] { "Id" }, filter.SortingFilter!.Fields);
     }
 }

@@ -66,12 +66,37 @@ public class ApiSmokeTests(LocalApiFixture fixture)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+    [Fact]
+    public async Task MovieList_OmittedPaginationUsesDefaults()
+    {
+        using var client = fixture.CreateClient();
+        using var response = await client.GetAsync("/api/v1/Data/Movies");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(2, json.RootElement.GetProperty("data").GetArrayLength());
+    }
+
+    [Theory]
+    [InlineData("/api/v1/Data/Movies?limit=not-a-number")]
+    [InlineData("/api/v1/Data/Movies/Filtered?languages=not-a-language-code")]
+    [InlineData("/api/v1/Data/Movies/Filtered?minRating=11")]
+    public async Task InvalidRequests_UseConsistentErrorEnvelope(string route)
+    {
+        using var client = fixture.CreateClient();
+        using var response = await client.GetAsync(route);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("Error", json.RootElement.GetProperty("status").GetString());
+        Assert.NotEmpty(json.RootElement.GetProperty("data").EnumerateArray());
+    }
+
 }
 
 public sealed class LocalApiFixture : IDisposable
 {
     private const string DbSetting = "ConnectionStrings__LocalDb";
     private const string LogSetting = "Serilog__FilePath";
+    private readonly string? _previousPath = Environment.GetEnvironmentVariable(DatabaseBootstrap.DatabasePathVariable);
     private readonly string? _previousConnection = Environment.GetEnvironmentVariable(DbSetting);
     private readonly string? _previousLog = Environment.GetEnvironmentVariable(LogSetting);
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "YifyTests", Guid.NewGuid().ToString("N"));
@@ -81,6 +106,8 @@ public sealed class LocalApiFixture : IDisposable
     {
         Directory.CreateDirectory(_directory);
         var dbPath = Path.Combine(_directory, "fixture.db");
+        // Runtime bootstrap will not create files; this isolated fixture owns its empty file.
+        using (File.Create(dbPath)) { }
         var connection = new SqliteConnectionStringBuilder
         {
             DataSource = dbPath,
@@ -92,6 +119,7 @@ public sealed class LocalApiFixture : IDisposable
         {
             // These environment variables are read by the real startup configuration
             // before the host is built, including the existing file logger.
+            Environment.SetEnvironmentVariable(DatabaseBootstrap.DatabasePathVariable, null);
             Environment.SetEnvironmentVariable(DbSetting, connection);
             Environment.SetEnvironmentVariable(LogSetting, Path.Combine(_directory, "test.log"));
             _factory = new TestApplication();
@@ -132,6 +160,7 @@ public sealed class LocalApiFixture : IDisposable
         }
         finally
         {
+            Environment.SetEnvironmentVariable(DatabaseBootstrap.DatabasePathVariable, _previousPath);
             Environment.SetEnvironmentVariable(DbSetting, _previousConnection);
             Environment.SetEnvironmentVariable(LogSetting, _previousLog);
             if (Directory.Exists(_directory))

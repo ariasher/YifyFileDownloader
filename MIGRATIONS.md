@@ -6,6 +6,10 @@ The API and Windows Forms application share one SQLite database. Migrations must
 
 `20270102000000_MetadataLifecycle` upgrades the existing `20231102161733_Initial` schema. It preserves internal IDs and foreign keys, external identifiers (including duplicates), existing timestamps/activation/deletion state, raw API responses and instance logs. It adds non-unique lookup/lifecycle indexes, a restrictive parent foreign key, and a `DELETED_BY_MOVIE` provenance flag defaulting to false on legacy records. Legacy deletion provenance is unknown: do not guess or automatically restore old deleted records.
 
+## Shared path configuration
+
+Set `YIFY_DB_PATH` to the verified absolute SQLite path in both application environments to use exactly the same file. If unset, each host can use an explicit connection string; otherwise both use the per-user local application data directory under `YifyFileDownloader/ytsdb.db`. Runtime uses ReadWrite mode and will not create a missing file. To initialize a new installation, deliberately migrate an explicit new file before starting either host. The previously bundled database is not copied to build output. Do not move or overwrite an existing database blindly.
+
 ## Safe upgrade procedure
 
 1. Stop both application hosts; locate and verify the shared DB file. Confirm its migration history before applying anything. If the history is empty or unexpected, stop and investigate rather than marking migrations applied or resetting the database.

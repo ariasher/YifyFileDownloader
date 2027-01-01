@@ -2,6 +2,7 @@
 using Serilog;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using System.Configuration;
 using YifyCommon.Persistence;
 using YifyFileDownloader.Models.HelperModels;
@@ -17,9 +18,9 @@ namespace YifyFileDownloader.Utilities
 
         public static IHost BuildHost(Serilog.ILogger Logger)
         {
-            string connectionString = ConfigurationManager
-                .ConnectionStrings[Utility.ConnectionStringName]
-                .ToString();
+            string connectionString = DatabaseBootstrap.ResolveConnectionString(
+                ConfigurationManager.ConnectionStrings[Utility.ConnectionStringName]?.ConnectionString,
+                Environment.GetEnvironmentVariable(DatabaseBootstrap.DatabasePathVariable));
 
             var builder = new HostBuilder()
               .ConfigureServices((hostContext, services) =>
@@ -36,7 +37,8 @@ namespace YifyFileDownloader.Utilities
                   services.AddLogging(x =>
                   {
                       //x.SetMinimumLevel(LogLevel.Information);
-                      x.AddSerilog(logger: serilogLogger, dispose: false);
+                      x.ClearProviders();
+                      x.AddSerilog(logger: serilogLogger, dispose: true);
                   });
               });
 
@@ -45,7 +47,8 @@ namespace YifyFileDownloader.Utilities
 
         private static Serilog.Core.Logger BuildLogger()
         {
-            var filePath = ConfigurationManager.AppSettings[Utility.SerilogFilePath];
+            var configuredPath = ConfigurationManager.AppSettings[Utility.SerilogFilePath];
+            var filePath = string.IsNullOrWhiteSpace(configuredPath) ? DatabaseBootstrap.DefaultLogPath("desktop") : configuredPath;
             var minLevel = ConfigurationManager.AppSettings[Utility.SerilogMinimumLevel];
             var restrictedToLevel = (LogEventLevel)Enum.Parse(typeof(LogEventLevel), minLevel);
             var rollingInterval = ConfigurationManager.AppSettings[Utility.SerilogRollingInterval];
@@ -56,8 +59,6 @@ namespace YifyFileDownloader.Utilities
 
 
             return new LoggerConfiguration()
-            // add console as logging target
-                            .WriteTo.Console()
             // add a rolling file for all logs
                             .WriteTo.File(filePath,
                                           restrictedToMinimumLevel: restrictedToLevel,

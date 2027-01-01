@@ -10,11 +10,11 @@ namespace YifyApi.Models.Transit.Request
         [Required]
         [DefaultValue(10)]
         [SwaggerSchema("Number of records per page.")]
-        public int Limit { get; set; }
+        public int Limit { get; set; } = 10;
 
         [Required]
         [DefaultValue(1)]
         [SwaggerSchema("Page number.")]
-        public int Page { get; set; }
+        public int Page { get; set; } = 1;
     }
 }
