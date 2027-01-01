@@ -1,42 +1,22 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
-using YifyCommon.Exceptions;
 using YifyCommon.Models.DataModels.Contracts;
 using YifyCommon.Persistence;
 using YifyCommon.Repositories.Contracts;
 
-namespace YifyCommon.Repositories
+namespace YifyCommon.Repositories;
+
+public class RepositoryQueryable<T>(YTSDbContext dbContext) : IRepositoryQueryable<T> where T : class, IModel
 {
-    public class RepositoryQueryable<T> : IRepositoryQueryable<T> where T : class, IModel
+    public IQueryable<T> GetAll(bool all) => GetAll(all, null);
+
+    public IQueryable<T> GetAll(bool all, Expression<Func<T, bool>>? predicate = null)
     {
-        private readonly YTSDbContext _dbContext;
+        IQueryable<T> query = dbContext.Set<T>().AsNoTracking();
 
-        public RepositoryQueryable(YTSDbContext dbContext)
-        {
-            _dbContext = dbContext;
-        }
+        if (!all)
+            query = query.Where(model => model.IsActive == true);
 
-        public IQueryable<T> GetAll(bool all)
-        {
-            var dbSet = _dbContext.Set<T>().AsQueryable();
-
-            if (!all)
-                dbSet = dbSet.Where(m => m.IsActive == true);
-
-            return dbSet;
-        }
-
-        public IQueryable<T> GetAll(bool all, Expression<Func<T, bool>>? predicate = null)
-        {
-            var dbSet = _dbContext.Set<T>().AsQueryable();
-
-            if (!all)
-                dbSet = dbSet.Where(m => m.IsActive == true);
-
-            if (predicate != null)
-                dbSet = dbSet.Where(predicate);
-
-            return dbSet;
-        }
+        return predicate is null ? query : query.Where(predicate);
     }
 }

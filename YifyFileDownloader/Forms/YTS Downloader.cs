@@ -13,7 +13,7 @@ namespace YifyFileDownloader.Forms
 {
     public partial class YTS_Downloader : Form
     {
-        private YTSDbContext _context;
+        private readonly IDbContextFactory<YTSDbContext> _contextFactory;
         private ILogger<YTS_Downloader> _logger;
         private ApiService _apiService;
         private bool mouseDown;
@@ -22,14 +22,14 @@ namespace YifyFileDownloader.Forms
         private int sleepMilliseconds;
         private int page;
 
-        public YTS_Downloader(YTSDbContext context, ILogger<YTS_Downloader> logger, ILogger<ApiService> serviceLogger, ApiSettings apiSettings)
+        public YTS_Downloader(IDbContextFactory<YTSDbContext> contextFactory, ILogger<YTS_Downloader> logger, ILogger<ApiService> serviceLogger, ApiSettings apiSettings)
         {
             InitializeComponent();
             rtbStatus.Text = "Ready to Start.";
             lblTitle.Text = "Yify Movies Downloader";
-            _context = context;
+            _contextFactory = contextFactory;
             _logger = logger;
-            _apiService = new ApiService(apiSettings, serviceLogger, context);
+            _apiService = new ApiService(apiSettings, serviceLogger, contextFactory);
 
             sleepMilliseconds = apiSettings.SleepMilliseconds;
             sleepSeconds = Convert.ToInt32(Math.Ceiling(apiSettings.SleepMilliseconds / 1000f));
@@ -38,6 +38,8 @@ namespace YifyFileDownloader.Forms
 
         private void btnDownload_Click(object sender, EventArgs e)
         {
+            // Disable on the UI thread before starting the worker to prevent overlapping runs.
+            btnDownload.Enabled = false;
             Task.Run(async () =>
             {
                 var now = DateTime.Now;
@@ -50,7 +52,6 @@ namespace YifyFileDownloader.Forms
 
                 try
                 {
-                    btnDownload.PerformSafely(() => btnDownload.Enabled = false);
                     AddLineToTheTextbox("Download is going to start.");
                     _logger.LogInformation("Download is going to start.");
 
@@ -58,16 +59,21 @@ namespace YifyFileDownloader.Forms
                     bool hadMoviesToAdd = false;
 
                     // Fetch when was the last time this program ran successfully.
-                    var lastRunDateTime = _context.InstanceLogs
-                        .OrderByDescending(i => i.Id)
-                        .Where(i => i.IsSuccess)
-                        .FirstOrDefault()?.CreatedAt;
+                    int lastMovieId;
+                    await using (var context = await _contextFactory.CreateDbContextAsync())
+                    {
+                        var lastRunDateTime = (await context.InstanceLogs
+                            .AsNoTracking()
+                            .Where(i => i.IsSuccess)
+                            .OrderByDescending(i => i.Id)
+                            .FirstOrDefaultAsync())?.CreatedAt;
 
-                    int lastMovieId = _context.MovieDetails
-                        .OrderBy(m => m.Id)
-                        .Where(m => m.CreatedAt == lastRunDateTime)
-                        .AsNoTracking()
-                        .FirstOrDefault()?.MId ?? 0;
+                        lastMovieId = (await context.MovieDetails
+                            .AsNoTracking()
+                            .Where(m => m.CreatedAt == lastRunDateTime)
+                            .OrderBy(m => m.Id)
+                            .FirstOrDefaultAsync())?.MId ?? 0;
+                    }
 
                     while (!reachedLastRead)
                     {
@@ -84,8 +90,11 @@ namespace YifyFileDownloader.Forms
                         if (movieDetails.Count > 0 && !hadMoviesToAdd)
                             hadMoviesToAdd = true;
 
-                        await _context.AddRangeAsync(movieDetails);
-                        _context.SaveChanges();
+                        await using (var context = await _contextFactory.CreateDbContextAsync())
+                        {
+                            await context.AddRangeAsync(movieDetails);
+                            await context.SaveChangesAsync();
+                        }
                         _logger.LogInformation($"Saved details to the DB.");
 
                         // Wait for 10 seconds to refetch data of the next page
@@ -93,7 +102,7 @@ namespace YifyFileDownloader.Forms
                         reachedLastRead = reachedLastRead || hasMovieId;
                         _logger.LogInformation($"Going to sleep for {sleepSeconds} seconds.");
                         AddLineToTheTextbox($"Going to sleep for {sleepSeconds} seconds.");
-                        Thread.Sleep(sleepMilliseconds);
+                        await Task.Delay(sleepMilliseconds);
                     }
 
                     _logger.LogInformation("Download finished. Data is upto-date.");
@@ -102,7 +111,6 @@ namespace YifyFileDownloader.Forms
                     instanceLog.IsSuccess = reachedLastRead && hadMoviesToAdd;
                     AddLineToTheTextbox("Download finished. Data is upto-date.");
                     Dialog.ShowMessage(Utility.TitleSuccess, "Download finished.", Dialog.Type.Information);
-                    btnDownload.PerformSafely(() => btnDownload.Enabled = true);
                 }
                 catch (Exception ex)
                 {
@@ -112,7 +120,6 @@ namespace YifyFileDownloader.Forms
                     page = 1;
                     instanceLog.UpdatedAt = DateTime.Now;
                     Dialog.ShowMessage(Utility.TitleError, "An error occurred while downloading data. Please try again or check log files.", Dialog.Type.Error);
-                    btnDownload.PerformSafely(() => btnDownload.Enabled = true);
                 }
 
                 try
@@ -125,6 +132,10 @@ namespace YifyFileDownloader.Forms
                 {
                     _logger.LogError($"Error saving instance log.");
                     _logger.LogError($"Exception : {ex} with message {ex.Message}.");
+                }
+                finally
+                {
+                    btnDownload.PerformSafely(() => btnDownload.Enabled = true);
                 }
             });
         }
@@ -146,8 +157,9 @@ namespace YifyFileDownloader.Forms
 
         private async Task SaveInstanceLog(InstanceLogs log)
         {
-            await _context.AddAsync(log);
-            _context.SaveChanges();
+            await using var context = await _contextFactory.CreateDbContextAsync();
+            await context.AddAsync(log);
+            await context.SaveChangesAsync();
         }
 
         private (bool HasLastMovieId, List<MovieDetails> Movies)

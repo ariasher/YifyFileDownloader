@@ -1,89 +1,46 @@
-﻿using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
-using YifyCommon.Exceptions;
 using YifyCommon.Models.DataModels.Contracts;
 using YifyCommon.Persistence;
 using YifyCommon.Repositories.Contracts;
 
-namespace YifyCommon.Repositories
+namespace YifyCommon.Repositories;
+
+public class RepositoryAsync<T>(YTSDbContext dbContext) : IRepositoryAsync<T> where T : class, IModel
 {
-    public class RepositoryAsync<T> : IRepositoryAsync<T> where T : class, IModel
+    public async Task AddAsync(T model) => await dbContext.AddAsync(model);
+
+    public Task UpdateAsync(T model)
     {
-        private int _dirtyWritesCount;
-        private bool _transactionInitiated;
-        private readonly YTSDbContext _dbContext;
+        dbContext.Update(model);
+        return Task.CompletedTask;
+    }
 
-        public RepositoryAsync(YTSDbContext dbContext)
-        {
-            _dbContext = dbContext;
-            _dirtyWritesCount = 0;
-            _transactionInitiated = false;
-        }
+    public Task DeleteAsync(T model)
+    {
+        dbContext.Remove(model);
+        return Task.CompletedTask;
+    }
 
-        private async Task InitiateTransactionIfNewAsync()
-        {
-            if (!_transactionInitiated)
-            {
-                await _dbContext.Database.BeginTransactionAsync();
-                _transactionInitiated = true;
-            }
-        }
-
-        public async Task AddAsync(T model)
-        {
-            await InitiateTransactionIfNewAsync();
-            await _dbContext.AddAsync(model);
-            _dirtyWritesCount += 1;
-        }
-
-        public async Task<bool> CommitAsync()
-        {
-            if (_dirtyWritesCount > 0)
-            {
-                try
-                {
-                    await _dbContext.SaveChangesAsync();
-                    await _dbContext.Database.CommitTransactionAsync();
-                    return true;
-                }
-                catch
-                {
-                    await _dbContext.Database.RollbackTransactionAsync();
-                    throw;
-                }
-                finally
-                {
-                    _transactionInitiated = false;
-                    _dirtyWritesCount = 0;
-                }
-            }
-
+    public async Task<bool> CommitAsync()
+    {
+        if (!dbContext.ChangeTracker.HasChanges())
             return false;
-        }
 
-        public async Task DeleteAsync(T model)
+        try
         {
-            await InitiateTransactionIfNewAsync();
-            _dbContext.Remove(model);
-            _dirtyWritesCount += 1;
+            var changed = await dbContext.SaveChangesAsync() > 0;
+            dbContext.ChangeTracker.Clear();
+            return changed;
         }
-
-        public async Task RollbackAsync()
+        catch
         {
-            if (_transactionInitiated)
-            {
-                await _dbContext.Database.RollbackTransactionAsync();
-                _transactionInitiated = false;
-            }
-
-            _dirtyWritesCount = 0;
+            dbContext.ChangeTracker.Clear();
+            throw;
         }
+    }
 
-        public async Task UpdateAsync(T model)
-        {
-            await InitiateTransactionIfNewAsync();
-            _dbContext.Update(model);
-            _dirtyWritesCount += 1;
-        }
+    public Task RollbackAsync()
+    {
+        dbContext.ChangeTracker.Clear();
+        return Task.CompletedTask;
     }
 }

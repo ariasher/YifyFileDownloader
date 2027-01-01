@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using Microsoft.EntityFrameworkCore;
 using YifyCommon.Exceptions;
 using YifyFileDownloader.Models.YifyApiModels;
 using YifyCommon.Models.DataModels;
@@ -13,11 +14,11 @@ namespace YifyFileDownloader.Services
         private HttpClient _client;
         private ApiSettings _settings;
         private ILogger<ApiService> _logger;
-        private YTSDbContext _context;
+        private readonly IDbContextFactory<YTSDbContext> _contextFactory;
 
-        public ApiService(ApiSettings settings, ILogger<ApiService> logger, YTSDbContext context)
+        public ApiService(ApiSettings settings, ILogger<ApiService> logger, IDbContextFactory<YTSDbContext> contextFactory)
         {
-            _context = context;
+            _contextFactory = contextFactory;
             _logger = logger;
             _settings = settings;
             _client = new HttpClient(new HttpClientHandler
@@ -39,7 +40,7 @@ namespace YifyFileDownloader.Services
             string finalUrl = $"{_settings.Endpoint}/?{payloadQueryString}";
             _logger.LogInformation($"Calling API Endpoint : {finalUrl}");
 
-            var response = await _client.GetAsync(finalUrl);
+            using var response = await _client.GetAsync(finalUrl);
 
             if (response == null)
                 throw new ApiException("Calling endpoint with data resulted in null response.");
@@ -61,8 +62,11 @@ namespace YifyFileDownloader.Services
                 Response = responseData
             };
 
-            await _context.AddAsync(api);
-            _context.SaveChanges();
+            await using (var context = await _contextFactory.CreateDbContextAsync())
+            {
+                await context.AddAsync(api);
+                await context.SaveChangesAsync();
+            }
             _logger.LogInformation("Saved information in the database.");
 
             var finalResponse = JsonConvert.DeserializeObject<ApiMoviesResponse>(responseData);

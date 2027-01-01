@@ -7,8 +7,8 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 - [x] 1.1 Static technical review of backend develop and frontend main (runtime/build/database not tested).
 - [x] 1.2 Create requirements, architecture, roadmap and repository instructions; commit docs to feature in both repositories. (Status is effective once the docs commits are verified.)
 - [x] 1.3 Establish three branches per repository; feature based on develop (UI develop created from main).
-- [x] 1.4 Upgrade backend to .NET 10 LTS and align EF Core, tooling and compatible infrastructure dependencies, including AutoMapper 17.0.0 with user-provided Community license (source changes complete; restore/build/tests blocked by unavailable SDK; verify before further functional refactoring).
-- [x] 1.5 Establish automated test baseline (unit, SQLite integration and API smoke tests implemented; local .NET SDK unavailable; automated build/test workflow configured, first CI run failed during restore with NU1605; dependency upgrade to Newtonsoft.Json 13.0.4 addresses the reported downgrade; rerun pending before refactoring).
+- [x] 1.4 Upgrade backend to .NET 10 LTS and align EF Core, tooling and compatible infrastructure dependencies, including AutoMapper 17.0.0 with user-provided Community license (source changes and Windows CI restore/build/tests verified; local SDK and actual license validation still unavailable).
+- [x] 1.5 Establish automated test baseline (unit, SQLite integration and API smoke tests implemented; local .NET SDK unavailable; automated build/test workflow configured, Windows CI run 53185907357 passed after aligning Newtonsoft.Json 13.0.4: 20 passed, 3 intentionally skipped, 67 build warnings, 0 errors).
 - [ ] 1.6 Refactor repositories/services and context/transaction lifetimes; address query defects without changing agreed behavior. Preserve the upgraded mapping dependency and verify mapping correctness in the read API task.
 - [ ] 1.7 Finalize schema, identities, audit fields, logical deletion semantics, indexes and new storage. No business uniqueness constraints that prevent intentional duplicates.
 - [ ] 1.8 Implement and test EF Core migrations on a copy; preserve data and rollback/backup guidance.
@@ -78,7 +78,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 
 ## Progress and task checklist
 
-Next task: **1.6 — Refactor repositories and services**, after confirming build/test baseline results. First run 53185417353 failed during restore because EF Core Design 10.0.16 requires Newtonsoft.Json >= 13.0.4; aligned both direct package references and awaiting CI rerun. Task 1.5 adds tests using exclusively isolated synthetic SQLite data, an API test entry point and feature-branch Windows CI. Three regression tests intentionally skipped for documented preexisting defects; enable with their relevant fixes. Actual runtime license validation requires the user's local key; CI uses none.
+Current task: **1.6 — Refactor repositories and services**. Baseline [CI 53185907357](https://github.com/ariasher/YifyFileDownloader/actions/runs/53185907357) passed (20 tests passed, 3 skipped). Task 1.6 source/test changes pending CI verification: context-scoped unit of work, no-tracking reads, shared query construction, stable sorting and overflow-safe pagination, operation-scoped WinForms contexts, and isolated repository regression tests. Enable the pagination regression; two other skipped tests remain for their corresponding API tasks. WinForms interactive verification remains for phase 5 and actual license validation is local.
 
 For each task:
 1. Read current feature HEAD and applicable instructions; review scope and clarify only material unresolved decisions.

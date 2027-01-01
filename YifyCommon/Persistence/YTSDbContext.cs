@@ -6,7 +6,7 @@ namespace YifyCommon.Persistence;
 
 public class YTSDbContext : DbContext
 {
-    public YTSDbContext(DbContextOptions options) : base(options)
+    public YTSDbContext(DbContextOptions<YTSDbContext> options) : base(options)
     {
     }
     protected override void OnModelCreating(ModelBuilder modelBuilder)

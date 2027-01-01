@@ -1,74 +1,27 @@
-﻿using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore;
 
-namespace YifyCommon.Extensions
+namespace YifyCommon.Extensions;
+
+public static class DbContextExtension
 {
-    public static class DbContextExtension
+    public static void AutoTruncateStringToMaxLength(this DbContext db)
     {
-        private static Dictionary<IProperty, int> _maxLengthMetadataCache;
-
-        private static Dictionary<IProperty, int> GetMaxLengthMetadata(this DbContext db)
+        // Metadata belongs to the model, not a mutable process-wide cache.
+        // The existing truncation behavior is retained pending task 3.5.
+        foreach (var entry in db.ChangeTracker.Entries())
         {
-            if (_maxLengthMetadataCache == null)
-            {
-                _maxLengthMetadataCache = new Dictionary<IProperty, int>();
+            if (entry.State is not (EntityState.Added or EntityState.Modified))
+                continue;
 
-                var entities = db.Model.GetEntityTypes();
-                foreach (var entityType in entities)
+            foreach (var property in entry.Properties)
+            {
+                if (property.CurrentValue is string value &&
+                    property.Metadata.GetMaxLength() is int maxLength && maxLength > 0 &&
+                    value.Length > maxLength)
                 {
-                    foreach (var property in entityType.GetProperties())
-                    {
-                        var annotation = property.GetAnnotations().FirstOrDefault(a => a.Name == "MaxLength");
-                        if (annotation != null)
-                        {
-                            var maxLength = Convert.ToInt32(annotation.Value);
-                            if (maxLength > 0)
-                            {
-                                _maxLengthMetadataCache[property] = maxLength;
-                            }
-                        }
-                    }
+                    property.CurrentValue = value[..maxLength];
                 }
             }
-
-            return _maxLengthMetadataCache;
-        }
-
-        public static void AutoTruncateStringToMaxLength(this DbContext db)
-        {
-            var entries = db?.ChangeTracker?.Entries();
-            if (entries == null)
-            {
-                return;
-            }
-
-            var maxLengthMetadata = db.GetMaxLengthMetadata();
-
-            foreach (var entry in entries)
-            {
-                var propertyValues = entry.CurrentValues.Properties.Where(p => p.ClrType == typeof(string));
-
-                foreach (var prop in propertyValues)
-                {
-                    if (entry.CurrentValues[prop.Name] != null)
-                    {
-                        var stringValue = entry.CurrentValues[prop.Name].ToString();
-                        if (maxLengthMetadata.ContainsKey(prop))
-                        {
-                            var maxLength = maxLengthMetadata[prop];
-                            stringValue = TruncateString(stringValue, maxLength);
-                        }
-
-                        entry.CurrentValues[prop.Name] = stringValue;
-                    }
-                }
-            }
-        }
-
-        private static string TruncateString(string value, int maxLength)
-        {
-            if (string.IsNullOrEmpty(value)) return value;
-            return value.Length <= maxLength ? value : value.Substring(0, maxLength);
         }
     }
 }

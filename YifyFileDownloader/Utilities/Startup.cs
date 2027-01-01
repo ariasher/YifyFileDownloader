@@ -24,7 +24,7 @@ namespace YifyFileDownloader.Utilities
             var builder = new HostBuilder()
               .ConfigureServices((hostContext, services) =>
               {
-                  services.AddDbContext<YTSDbContext>(options =>
+                  services.AddDbContextFactory<YTSDbContext>(options =>
                   {
                       options.UseSqlite(connectionString);
                       //options.UseSqlServer(connectionString);

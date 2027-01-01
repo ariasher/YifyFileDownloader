@@ -23,7 +23,10 @@ namespace YifyCommon.Extensions
                     : orderedQuery.ThenBy(keySelectors[i]);
             }
 
-            return orderedQuery;
+            // Every sort uses the primary key as its final tie-breaker.
+            return order == DataOrder.Descending
+                ? orderedQuery.ThenByDescending(r => r.Id)
+                : orderedQuery.ThenBy(r => r.Id);
         }
 
         public static IQueryable<T> Paginate<T>(this IQueryable<T> query, int page, int limit) 
@@ -32,8 +35,9 @@ namespace YifyCommon.Extensions
             if (page < 1) page = 1;
             if (limit < 1) limit = 10; // default limit if invalid
 
-            int skip = (page - 1) * limit;
-            return query.Skip(skip).Take(limit);
+            long skip = ((long)page - 1) * limit;
+            // IQueryable.Skip accepts an Int32; never wrap a huge offset to a different page.
+            return skip > int.MaxValue ? query.Where(_ => false) : query.Skip((int)skip).Take(limit);
         }
     }
 }

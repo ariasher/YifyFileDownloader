@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Serilog;
 using YifyFileDownloader.Forms;
@@ -19,7 +20,7 @@ namespace YifyFileDownloader
             // To customize application configuration such as set high DPI settings or default font,
             // see https://aka.ms/applicationconfiguration.
             
-            var host = Startup.BuildHost(Log.Logger);
+            using var host = Startup.BuildHost(Log.Logger);
             using (var serviceScope = host.Services.CreateScope())
             {
                 var services = serviceScope.ServiceProvider;
@@ -28,12 +29,12 @@ namespace YifyFileDownloader
                 {
                     Log.Logger.Information("TEST");
                     var formLogger = services.GetRequiredService<ILogger<YTS_Downloader>>();
-                    var dbContext = services.GetRequiredService<YTSDbContext>();
+                    var contextFactory = services.GetRequiredService<IDbContextFactory<YTSDbContext>>();
                     var apiLogger = services.GetRequiredService<ILogger<ApiService>>();
                     var apiSettings = Startup.GetApiSettings();
 
                     ApplicationConfiguration.Initialize();
-                    Application.Run(new YTS_Downloader(dbContext, formLogger, apiLogger, apiSettings));
+                    Application.Run(new YTS_Downloader(contextFactory, formLogger, apiLogger, apiSettings));
                 }
                 catch (Exception ex)
                 {

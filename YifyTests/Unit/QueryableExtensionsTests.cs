@@ -27,7 +27,7 @@ public class QueryableExtensionsTests
         Assert.Equal(new[] { 3, 4 }, movies.Paginate(page: 2, limit: 2).Select(x => x.MId));
     }
 
-    [Fact(Skip = "Known task 1.1 issue: pagination offset may overflow Int32. Enable after bounded pagination fix in task 1.9/2.1.")]
+    [Fact]
     public void Paginate_AnOutOfRangePageNeverReturnsFirstPage()
     {
         var movies = new[] { MovieFixture.Create(1, "First") }.AsQueryable();
