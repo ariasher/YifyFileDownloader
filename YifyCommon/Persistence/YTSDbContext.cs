@@ -23,6 +23,11 @@ public class YTSDbContext : DbContext
         modelBuilder.Entity<TorrentDetails>().Property(b => b.IsActive).HasDefaultValue(true);
         modelBuilder.Entity<InstanceLogs>().Property(b => b.IsActive).HasDefaultValue(true);
 
+        modelBuilder.Entity<TorrentDetails>().Property(t => t.DeletedByMovie).HasDefaultValue(false);
+        modelBuilder.Entity<TorrentDetails>().ToTable(table => table.HasCheckConstraint(
+            "CK_TORRENT_DETAILS_CASCADE_DELETE",
+            "DELETED_BY_MOVIE = 0 OR DELETED_AT IS NOT NULL"));
+
         modelBuilder.Entity<API>().Property(b => b.Response).HasColumnType("blob");
     }
 

@@ -39,6 +39,10 @@ public class TorrentDetails : BaseModel
     [Column("MOVIE_ID")]
     public long MovieId { get; set; }
 
+    // True only when this row's deletion resulted from deleting its parent movie.
+    [Column("DELETED_BY_MOVIE")]
+    public bool DeletedByMovie { get; set; }
+
     [NotMapped]
     public MovieDetails MovieDetails { get; set; }
 }

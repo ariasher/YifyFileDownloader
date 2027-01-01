@@ -5,7 +5,7 @@ Applies to the entire YifyFileDownloader backend repository. This is the canonic
 ## Before work
 
 - Read REQUIREMENTS.md, ARCHITECTURE.md and ROADMAP.md from the current feature branch. Use them as the scope baseline; user-approved new decisions supersede older text and should be recorded.
-- Work autonomously through the roadmap, one task at a time, in the agreed order. Ask the user only for materially necessary decisions or missing inputs; do not speculate on later tasks or silently resolve decisions reserved for the user.
+- Work autonomously through the roadmap, one task at a time, in the agreed order. The user delegated design and implementation choices exclusively on feature on 2027-01-02; choose reasonable defaults for in-scope decisions and record them. Ask only for missing external inputs/access or changes that exceed the agreed scope. Do not speculate on later tasks.
 - Check repository/branch state and relevant existing code before edits. Preserve unrelated changes and existing public contracts unless an approved task changes them.
 
 ## Branch and commit policy
@@ -31,4 +31,4 @@ Applies to the entire YifyFileDownloader backend repository. This is the canonic
 - Run restore/build/tests when supported. Windows Forms runtime verification requires a suitable Windows environment; do not report a test as passed if it did not run. Report exact blockers.
 - Review staged diff (or equivalent change set), test outcomes, known limitations, and verify the commit on feature.
 - Update ROADMAP.md for completed tasks; revise REQUIREMENTS.md/ARCHITECTURE.md when approved decisions change the baseline. Keep shared documents in this repository and avoid duplicate authoritative copies.
-- At each checkpoint, record what changed, commit links, tests run and results/not run, unresolved decisions and next single task. Continue autonomously unless blocked on material user input; never merge on the user's behalf.
+- At each checkpoint, record what changed, commit links, tests run and results/not run, unresolved decisions and next single task. Continue autonomously unless blocked on necessary external input or access; never merge on the user's behalf.

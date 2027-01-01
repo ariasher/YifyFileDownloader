@@ -78,10 +78,10 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 
 ## Progress and task checklist
 
-Next task: **1.7 — Schema and lifecycle semantics**. Task 1.6 verified in [CI 53186489962](https://github.com/ariasher/YifyFileDownloader/actions/runs/53186489962) (27 passed, 2 skipped). One material lifecycle decision requires user input: when restoring a deleted movie, should torrents deleted by that movie's cascade be restored automatically with their pre-deletion activation state, while independently deleted torrents remain deleted (recommended), or should all associated torrents remain deleted until manually restored? User input requested; do not infer approval or repeatedly ask. Independent schema changes pending CI: non-unique IMDB/hash indexes and lifecycle-support indexes, restrictive movie/torrent foreign key, EF hard-delete guard, and active-only query exclusion of logically deleted records. Migration follows in 1.8; no live database touched. Actual license validation remains local.
+Current task: **1.7 — Schema and lifecycle semantics**. Independent safeguards [verified in Windows CI 53187266624](https://github.com/ariasher/YifyFileDownloader/actions/runs/53187266624) (30 passed, 2 skipped, 63 warnings, 0 errors). User delegated all in-scope implementation decisions on feature (2027-01-02). Chosen lifecycle rule: restore only cascade-deleted torrents, retain pre-deletion activation, and leave independently deleted torrents deleted. Add a provenance column and constraint; verification pending before task 1.8. No live database touched.
 
 For each task:
-1. Read current feature HEAD and applicable instructions; review scope and clarify only material unresolved decisions.
+1. Read current feature HEAD and applicable instructions; review scope and resolve and document in-scope design decisions; request only necessary missing external inputs.
 2. Implement a minimal, coherent change plus relevant automated tests.
 3. Run available checks and inspect the diff. If a check is unavailable, disclose it; never mark it passed.
 4. Update requirements/architecture only if agreed, and update roadmap state.

@@ -18,7 +18,7 @@ A personal, local-device movie and torrent metadata management application. Pres
 | --- | --- | --- |
 | FR-01 | List movies with search, filtering, sorting and pagination. | Existing filter capabilities (title, rating, year, runtime, language, genre) are preserved and corrected; return total count and stable pagination. |
 | FR-02 | Movie CRUD and details. | Create, retrieve and modify metadata with validation; expose individual movie details and related metadata. |
-| FR-03 | Soft deletion and activation. | Movie and torrent records use soft deletion, activation/deactivation and restoration. Movie deletion soft-deletes its associated torrents. Never silently hard-delete user metadata. Restoration of child records follows an explicitly agreed rule. |
+| FR-03 | Soft deletion and activation. | Movie and torrent records use soft deletion, activation/deactivation and restoration. Movie deletion soft-deletes its associated torrents. Never silently hard-delete user metadata. Restoring a movie automatically restores only torrents deleted as part of that movie's cascade, preserving their pre-deletion activation state; independently deleted torrents stay deleted. A deleted child cannot be restored while its parent is deleted. |
 | FR-04 | Torrent metadata CRUD. | Create, read, update, soft-delete, activate/deactivate and restore associated metadata without breaking foreign keys. |
 | FR-05 | Bulk operations. | Bulk activate, deactivate and soft-delete; define selection scope, outcome reporting and atomicity before implementation. |
 | FR-06 | Exports. | CSV, XML and JSON; final columns, selection/filter scope and file naming are agreed in the export task. |
@@ -50,6 +50,6 @@ A personal, local-device movie and torrent metadata management application. Pres
 
 ## 4. Decisions still to make (at the relevant task)
 
-The product scope is agreed; these details intentionally remain open: complete field/validation contract, lifecycle state and child restoration policy, duplicate candidate grouping, export scope/columns and bulk failure semantics, exact recurring schedules and one-time criteria, pause/resume and restart checkpoint semantics, job persistence/lock recovery, raw-response and log retention, SQLite maintenance policy, Angular toolkit/themes, and local deployment/access configuration. No defaults in implementation should silently become requirements. Document decisions when approved.
+The product scope is agreed; these details intentionally remain open: complete field/validation contract, duplicate candidate grouping, export scope/columns and bulk failure semantics, exact recurring schedules and one-time criteria, pause/resume and restart checkpoint semantics, job persistence/lock recovery, raw-response and log retention, SQLite maintenance policy, Angular toolkit/themes, and local deployment/access configuration. The user delegated implementation choices on feature (2027-01-02); select reasonable defaults for each relevant task and document them. Ask only when necessary external inputs or access are unavailable, or when a decision would exceed the agreed project scope.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md) and [AGENTS.md](AGENTS.md).

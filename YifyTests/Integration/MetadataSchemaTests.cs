@@ -96,4 +96,31 @@ public class MetadataSchemaTests
             db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM MOVIE_DETAILS WHERE ID = {first.Id}"));
         Assert.Equal(2, await db.MovieDetails.CountAsync());
     }
+    [Fact]
+    public async Task CascadeProvenance_RequiresDeletedTimestampAndPreservesActivation()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True");
+        await connection.OpenAsync();
+        await using var db = new YTSDbContext(Options(connection));
+        await db.Database.EnsureCreatedAsync();
+
+        var movie = MovieFixture.Create(1, "Parent");
+        var torrent = MovieFixture.AttachTorrent(movie);
+        torrent.IsActive = false;
+        db.Add(movie);
+        await db.SaveChangesAsync();
+        Assert.False(torrent.DeletedByMovie);
+
+        torrent.DeletedByMovie = true;
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+
+        torrent.DeletedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var saved = await db.TorrentDetails.SingleAsync();
+        Assert.True(saved.DeletedByMovie);
+        Assert.NotNull(saved.DeletedAt);
+        Assert.False(saved.IsActive == true);
+    }
 }
