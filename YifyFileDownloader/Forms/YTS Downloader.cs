@@ -2,7 +2,7 @@
 using Microsoft.Extensions.Logging;
 using System.Data;
 using YifyCommon.Exceptions;
-using YifyFileDownloader.Models.YifyApiModels;
+using YifyCommon.Collection;
 using YifyCommon.Models.DataModels;
 using YifyFileDownloader.Models.HelperModels;
 using YifyCommon.Persistence;
@@ -21,6 +21,7 @@ namespace YifyFileDownloader.Forms
         private int sleepSeconds;
         private int sleepMilliseconds;
         private int page;
+        private readonly int startPage;
 
         public YTS_Downloader(IDbContextFactory<YTSDbContext> contextFactory, ILogger<YTS_Downloader> logger, ILogger<ApiService> serviceLogger, ApiSettings apiSettings)
         {
@@ -30,10 +31,11 @@ namespace YifyFileDownloader.Forms
             _contextFactory = contextFactory;
             _logger = logger;
             _apiService = new ApiService(apiSettings, serviceLogger, contextFactory);
+            FormClosed += (_, _) => _apiService.Dispose();
 
             sleepMilliseconds = apiSettings.SleepMilliseconds;
             sleepSeconds = Convert.ToInt32(Math.Ceiling(apiSettings.SleepMilliseconds / 1000f));
-            page = apiSettings.Page;
+            page = startPage = apiSettings.Page;
         }
 
         private void btnDownload_Click(object sender, EventArgs e)
@@ -42,7 +44,7 @@ namespace YifyFileDownloader.Forms
             btnDownload.Enabled = false;
             Task.Run(async () =>
             {
-                var now = DateTime.Now;
+                var now = DateTime.UtcNow;
                 InstanceLogs instanceLog = new InstanceLogs
                 {
                     CreatedAt = now,
@@ -56,25 +58,6 @@ namespace YifyFileDownloader.Forms
                     _logger.LogInformation("Download is going to start.");
 
                     bool reachedLastRead = false;
-                    bool hadMoviesToAdd = false;
-
-                    // Fetch when was the last time this program ran successfully.
-                    int lastMovieId;
-                    await using (var context = await _contextFactory.CreateDbContextAsync())
-                    {
-                        var lastRunDateTime = (await context.InstanceLogs
-                            .AsNoTracking()
-                            .Where(i => i.IsSuccess)
-                            .OrderByDescending(i => i.Id)
-                            .FirstOrDefaultAsync())?.CreatedAt;
-
-                        lastMovieId = (await context.MovieDetails
-                            .AsNoTracking()
-                            .Where(m => m.CreatedAt == lastRunDateTime)
-                            .OrderBy(m => m.Id)
-                            .FirstOrDefaultAsync())?.MId ?? 0;
-                    }
-
                     while (!reachedLastRead)
                     {
                         _logger.LogInformation("API loop started.");
@@ -83,12 +66,9 @@ namespace YifyFileDownloader.Forms
                         var apiResponse = await _apiService.GetApiMoviesResponse(page);
                         _logger.LogInformation($"API response received for page {page}.");
 
-                        (bool hasMovieId, List<MovieDetails> movieDetails) = MapApiData(apiResponse, lastMovieId, now);
+                        List<MovieDetails> movieDetails = MapApiData(apiResponse, now);
                         _logger.LogInformation($"API response mapped for page {page}.");
                         _logger.LogInformation($"Saving details to the DB.");
-
-                        if (movieDetails.Count > 0 && !hadMoviesToAdd)
-                            hadMoviesToAdd = true;
 
                         await using (var context = await _contextFactory.CreateDbContextAsync())
                         {
@@ -97,9 +77,10 @@ namespace YifyFileDownloader.Forms
                         }
                         _logger.LogInformation($"Saved details to the DB.");
 
-                        // Wait for 10 seconds to refetch data of the next page
-                        ++page;
-                        reachedLastRead = reachedLastRead || hasMovieId;
+                        // Wait the configured delay before the next page.
+                        reachedLastRead = !apiResponse.HasMore;
+                        if (reachedLastRead) break;
+                        page = checked(page + 1);
                         _logger.LogInformation($"Going to sleep for {sleepSeconds} seconds.");
                         AddLineToTheTextbox($"Going to sleep for {sleepSeconds} seconds.");
                         await Task.Delay(sleepMilliseconds);
@@ -107,23 +88,24 @@ namespace YifyFileDownloader.Forms
 
                     _logger.LogInformation("Download finished. Data is upto-date.");
 
-                    page = 1;
-                    instanceLog.IsSuccess = reachedLastRead && hadMoviesToAdd;
+                    page = startPage;
+                    instanceLog.IsSuccess = reachedLastRead;
                     AddLineToTheTextbox("Download finished. Data is upto-date.");
                     Dialog.ShowMessage(Utility.TitleSuccess, "Download finished.", Dialog.Type.Information);
                 }
                 catch (Exception ex)
                 {
                     _logger.LogError($"Error while trying to download data.");
-                    _logger.LogError($"Exception : {ex} with message {ex.Message}.");
-                    AddLineToTheTextbox(ex.Message);
-                    page = 1;
-                    instanceLog.UpdatedAt = DateTime.Now;
+                    _logger.LogError("Collection failed ({ErrorType}).", ex.GetType().Name);
+                    AddLineToTheTextbox(ex is ApiException ? ex.Message : "Collection failed; check the log.");
+                    page = startPage;
+                    instanceLog.UpdatedAt = DateTime.UtcNow;
                     Dialog.ShowMessage(Utility.TitleError, "An error occurred while downloading data. Please try again or check log files.", Dialog.Type.Error);
                 }
 
                 try
                 {
+                    instanceLog.UpdatedAt = DateTime.UtcNow;
                     _logger.LogInformation("Saving instance log.");
                     await SaveInstanceLog(instanceLog);
                     _logger.LogInformation("Intance log saved.");
@@ -131,7 +113,7 @@ namespace YifyFileDownloader.Forms
                 catch (Exception ex)
                 {
                     _logger.LogError($"Error saving instance log.");
-                    _logger.LogError($"Exception : {ex} with message {ex.Message}.");
+                    _logger.LogError("Instance logging failed ({ErrorType}).", ex.GetType().Name);
                 }
                 finally
                 {
@@ -162,57 +144,45 @@ namespace YifyFileDownloader.Forms
             await context.SaveChangesAsync();
         }
 
-        private (bool HasLastMovieId, List<MovieDetails> Movies)
-            MapApiData(ApiMoviesResponse moviesResponse, int lastMovieId, DateTime instanceTime)
+        private List<MovieDetails> MapApiData(ExternalMoviePage moviesResponse, DateTime instanceTime)
         {
-            if (moviesResponse.data == null || moviesResponse.data.movie_count == 0)
-                throw new ApiException("Movies does not contain any movie data.");
+            List<MovieDetails> movies = new();
 
-            List<MovieDetails> movies = new List<MovieDetails>();
-            bool hasLastMovieId = false;
-
-            foreach (var movie in moviesResponse.data.movies)
+            foreach (var movie in moviesResponse.Movies)
             {
-                if (movie.id == lastMovieId)
+                if (movie.Torrents == null || movie.Torrents.Count == 0)
                 {
-                    _logger.LogInformation($"Last movie Id found {movie.id}.");
-                    hasLastMovieId = true;
-                    break;
-                }
-
-                if (movie.torrents == null || movie.torrents.Count == 0)
-                {
-                    _logger.LogInformation($"No torrent for movie {movie.id} - {movie.title}.");
+                    _logger.LogInformation($"No torrent for movie {movie.Id} - {movie.Title}.");
                     continue;
                 }
 
                 var movieDetails = new MovieDetails();
-                movieDetails.Title = movie.title;
-                movieDetails.EnglishTitle = movie.title_english;
-                movieDetails.Genres = string.Join(",", movie.genres ?? new List<string>());
+                movieDetails.Title = movie.Title ?? throw new ApiException("Missing movie Title.");
+                movieDetails.EnglishTitle = movie.EnglishTitle ?? throw new ApiException("Missing movie EnglishTitle.");
+                movieDetails.Genres = string.Join(",", movie.Genres ?? new List<string>());
                 movieDetails.CreatedAt = instanceTime;
-                movieDetails.ImdbCode = movie.imdb_code;
-                movieDetails.Language = movie.language;
-                movieDetails.LongTitle = movie.title_long;
-                movieDetails.MId = movie.id;
-                movieDetails.Rating = movie.rating;
-                movieDetails.Runtime = movie.runtime;
+                movieDetails.ImdbCode = movie.ImdbCode ?? throw new ApiException("Missing movie ImdbCode.");
+                movieDetails.Language = movie.Language ?? throw new ApiException("Missing movie Language.");
+                movieDetails.LongTitle = movie.LongTitle ?? throw new ApiException("Missing movie LongTitle.");
+                movieDetails.MId = movie.Id ?? throw new ApiException("Missing external ID.");
+                movieDetails.Rating = movie.Rating ?? throw new ApiException("Missing rating.");
+                movieDetails.Runtime = movie.Runtime ?? throw new ApiException("Missing runtime.");
                 movieDetails.UpdatedAt = instanceTime;
-                movieDetails.Url = movie.url;
-                movieDetails.Year = movie.year;
+                movieDetails.Url = movie.Url ?? throw new ApiException("Missing movie Url.");
+                movieDetails.Year = movie.Year ?? throw new ApiException("Missing release year.");
 
                 movieDetails.Torrents = new List<TorrentDetails>();
 
-                foreach (var torrent in movie.torrents)
+                foreach (var torrent in movie.Torrents)
                 {
                     var torrentDetails = new TorrentDetails
                     {
                         CreatedAt = instanceTime,
-                        Hash = torrent.hash,
-                        Quality = torrent.quality,
-                        Type = torrent.type,
+                        Hash = torrent.Hash ?? throw new ApiException("Missing torrent Hash."),
+                        Quality = torrent.Quality ?? throw new ApiException("Missing torrent Quality."),
+                        Type = torrent.Type ?? throw new ApiException("Missing torrent Type."),
                         UpdatedAt = instanceTime,
-                        URL = torrent.url
+                        URL = torrent.Url ?? throw new ApiException("Missing torrent Url.")
                     };
 
                     movieDetails.Torrents.Add(torrentDetails);
@@ -221,7 +191,7 @@ namespace YifyFileDownloader.Forms
                 movies.Add(movieDetails);
             }
 
-            return (hasLastMovieId, movies);
+            return movies;
         }
 
         /// <summary>

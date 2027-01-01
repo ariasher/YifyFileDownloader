@@ -11,7 +11,7 @@ public class ApiSettings
 
     // Addition default values
     private const int DEFAULT_MIN_YEAR = 1980;
-    private const string DEFAULT_QUALITY = $"{nameof(MovieQuality.FHD1080p)},{nameof(MovieQuality.HD720p)}";
+    private const string DEFAULT_QUALITY = "1080p,720p";
     private const int DEFAULT_MIN_RATING = 5;
     private const int DEFAULT_SLEEP_MILLISECONDS = 5000;
     private const int DEFAULT_PAGE = 1;
@@ -25,6 +25,7 @@ public class ApiSettings
     public string Endpoint { get; set; }
     public int SleepMilliseconds { get; set; }
     public int Page { get; set; }
+    public bool BypassTlsValidation { get; set; }
 
     public ApiSettings(NameValueCollection AppSettings)
     {
@@ -45,5 +46,7 @@ public class ApiSettings
         Endpoint = endpoint ?? string.Empty;
         SleepMilliseconds = string.IsNullOrWhiteSpace(sleepMilliseconds) ? DEFAULT_SLEEP_MILLISECONDS : Convert.ToInt32(sleepMilliseconds);
         Page = string.IsNullOrWhiteSpace(page) ? DEFAULT_PAGE : Convert.ToInt32(page);
+        var bypassTls = AppSettings[nameof(BypassTlsValidation)];
+        BypassTlsValidation = !string.IsNullOrWhiteSpace(bypassTls) && bool.Parse(bypassTls);
     }
 }
