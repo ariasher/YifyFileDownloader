@@ -42,7 +42,9 @@ builder.Services.AddDbContext<YTSDbContext>(options =>
 });
 
 builder.Services.AddServices();
-builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
+// AutoMapper discovers its license from AUTOMAPPER_LICENSE_KEY or LUCKYPENNY_LICENSE_KEY.
+// Never hardcode a license key or include it in committed configuration.
+builder.Services.AddAutoMapper(_ => { }, AppDomain.CurrentDomain.GetAssemblies());
 
 var app = builder.Build();
 

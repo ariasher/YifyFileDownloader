@@ -7,9 +7,9 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 - [x] 1.1 Static technical review of backend develop and frontend main (runtime/build/database not tested).
 - [x] 1.2 Create requirements, architecture, roadmap and repository instructions; commit docs to feature in both repositories. (Status is effective once the docs commits are verified.)
 - [x] 1.3 Establish three branches per repository; feature based on develop (UI develop created from main).
-- [x] 1.4 Upgrade backend to .NET 10 LTS and align EF Core, tooling and compatible infrastructure dependencies (source changes complete; restore/build/tests blocked by unavailable SDK; verify before further functional refactoring).
-- [ ] 1.5 Establish automated test baseline (first verify .NET 10 restore/build and existing API routes; isolated test DB, references, tests for existing behavior).
-- [ ] 1.6 Refactor repositories/services and context/transaction lifetimes; address query defects without changing agreed behavior. Resolve AutoMapper 14 security/licensing decision (prefer explicit mapping if approved) before release.
+- [x] 1.4 Upgrade backend to .NET 10 LTS and align EF Core, tooling and compatible infrastructure dependencies, including AutoMapper 17.0.0 with user-provided Community license (source changes complete; restore/build/tests blocked by unavailable SDK; verify before further functional refactoring).
+- [ ] 1.5 Establish automated test baseline (first verify .NET 10 restore/build, AutoMapper mapping/license configuration and existing API routes; isolated test DB, references, tests for existing behavior).
+- [ ] 1.6 Refactor repositories/services and context/transaction lifetimes; address query defects without changing agreed behavior. Preserve the upgraded mapping dependency and verify mapping correctness in the read API task.
 - [ ] 1.7 Finalize schema, identities, audit fields, logical deletion semantics, indexes and new storage. No business uniqueness constraints that prevent intentional duplicates.
 - [ ] 1.8 Implement and test EF Core migrations on a copy; preserve data and rollback/backup guidance.
 - [ ] 1.9 Standardize infrastructure/configuration bootstrap and API contracts, errors, local exposure, validation and date/pagination handling.

@@ -39,6 +39,7 @@ A personal, local-device movie and torrent metadata management application. Pres
 ## 3. Non-functional requirements
 
 - File-based configurable Serilog logging shared conceptually across hosts. Console logging is not required and should not be enabled. Logs and job history are separate; configure paths, levels, rolling and retention. Avoid logging secrets.
+- Retain AutoMapper with the user's Bundle Community license; configure via a local environment variable (`AUTOMAPPER_LICENSE_KEY`), never commit the key or license file. Maintain eligibility and renew as needed.
 - Local deployment: retain the option of bypassing outbound certificate validation as explicitly accepted for local use. Make it a deliberate configurable setting rather than an unconditional callback; normal certificate validation is the proposed default for new configurations. Do not interpret local execution as protection against outbound interception.
 - Use environment-appropriate paths; never store a live production SQLite DB, log files, credentials or machine-specific secrets in Git. Preserve existing data on migration; do not reset or replace a user's DB.
 - Short-lived EF Core contexts scoped per operation or job (implementation decision delegated to the assistant); do not share contexts across concurrent operations.
