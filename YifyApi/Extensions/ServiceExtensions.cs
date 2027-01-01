@@ -11,6 +11,7 @@ namespace YifyApi.Extensions
         public static void AddServices(this IServiceCollection service)
         {
             service.AddScoped<DataControllerHelper>();
+            service.AddScoped<BulkMetadataService>();
             service.AddScoped(typeof(IRepository<>), typeof(Repository<>));
             service.AddScoped(typeof(IRepositoryAsync<>), typeof(RepositoryAsync<>));
             service.AddScoped(typeof(IRepositoryQueryable<>), typeof(RepositoryQueryable<>));
