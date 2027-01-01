@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Logging;
 using System.Data;
 using YifyCommon.Exceptions;
+using YifyCommon.Collection;
 using YifyCommon.Models.DataModels;
 using YifyFileDownloader.Models.HelperModels;
 using YifyCommon.Persistence;
@@ -43,65 +44,80 @@ namespace YifyFileDownloader.Forms
             btnDownload.Enabled = false;
             Task.Run(async () =>
             {
-                var now = DateTime.UtcNow;
-                InstanceLogs instanceLog = new InstanceLogs
-                {
-                    CreatedAt = now,
-                    UpdatedAt = now,
-                    IsSuccess = false
-                };
-
                 try
                 {
-                    AddLineToTheTextbox("Download is going to start.");
-                    _logger.LogInformation("Download is going to start.");
-
-                    bool reachedLastRead = false;
-                    while (!reachedLastRead)
+                    using var lease = new SqliteFileExecutionLock(_contextFactory).TryAcquire();
+                    if (lease is null)
                     {
-                        _logger.LogInformation("API loop started.");
-                        AddLineToTheTextbox($"Started calling API. Page {page}.");
-
-                        var (apiResponse, committed) = await _apiService.CollectPageAsync(page, now);
-                        AddLineToTheTextbox($"Page {page} saved: {committed.Movies} movies and {committed.Torrents} torrents.");
-
-                        // Wait the configured delay before the next page.
-                        reachedLastRead = !apiResponse.HasMore;
-                        if (reachedLastRead) break;
-                        page = checked(page + 1);
-                        _logger.LogInformation($"Going to sleep for {sleepSeconds} seconds.");
-                        AddLineToTheTextbox($"Going to sleep for {sleepSeconds} seconds.");
-                        await Task.Delay(sleepMilliseconds);
+                        AddLineToTheTextbox("Another collection execution is already running.");
+                        return;
                     }
 
-                    _logger.LogInformation("Download finished. Data is upto-date.");
+                    var now = DateTime.UtcNow;
+                    InstanceLogs instanceLog = new InstanceLogs
+                    {
+                        CreatedAt = now,
+                        UpdatedAt = now,
+                        IsSuccess = false
+                    };
 
-                    page = startPage;
-                    instanceLog.IsSuccess = reachedLastRead;
-                    AddLineToTheTextbox("Download finished. Data is upto-date.");
-                    Dialog.ShowMessage(Utility.TitleSuccess, "Download finished.", Dialog.Type.Information);
+                    try
+                    {
+                        AddLineToTheTextbox("Download is going to start.");
+                        _logger.LogInformation("Download is going to start.");
+
+                        bool reachedLastRead = false;
+                        while (!reachedLastRead)
+                        {
+                            _logger.LogInformation("API loop started.");
+                            AddLineToTheTextbox($"Started calling API. Page {page}.");
+
+                            var (apiResponse, committed) = await _apiService.CollectPageAsync(page, now);
+                            AddLineToTheTextbox($"Page {page} saved: {committed.Movies} movies and {committed.Torrents} torrents.");
+
+                            // Wait the configured delay before the next page.
+                            reachedLastRead = !apiResponse.HasMore;
+                            if (reachedLastRead) break;
+                            page = checked(page + 1);
+                            _logger.LogInformation($"Going to sleep for {sleepSeconds} seconds.");
+                            AddLineToTheTextbox($"Going to sleep for {sleepSeconds} seconds.");
+                            await Task.Delay(sleepMilliseconds);
+                        }
+
+                        _logger.LogInformation("Download finished. Data is upto-date.");
+
+                        page = startPage;
+                        instanceLog.IsSuccess = reachedLastRead;
+                        AddLineToTheTextbox("Download finished. Data is upto-date.");
+                        Dialog.ShowMessage(Utility.TitleSuccess, "Download finished.", Dialog.Type.Information);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError($"Error while trying to download data.");
+                        _logger.LogError("Collection failed ({ErrorType}).", ex.GetType().Name);
+                        AddLineToTheTextbox(ex is ApiException ? ex.Message : "Collection failed; check the log.");
+                        page = startPage;
+                        instanceLog.UpdatedAt = DateTime.UtcNow;
+                        Dialog.ShowMessage(Utility.TitleError, "An error occurred while downloading data. Please try again or check log files.", Dialog.Type.Error);
+                    }
+
+                    try
+                    {
+                        instanceLog.UpdatedAt = DateTime.UtcNow;
+                        _logger.LogInformation("Saving instance log.");
+                        await SaveInstanceLog(instanceLog);
+                        _logger.LogInformation("Intance log saved.");
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError($"Error saving instance log.");
+                        _logger.LogError("Instance logging failed ({ErrorType}).", ex.GetType().Name);
+                    }
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError($"Error while trying to download data.");
-                    _logger.LogError("Collection failed ({ErrorType}).", ex.GetType().Name);
-                    AddLineToTheTextbox(ex is ApiException ? ex.Message : "Collection failed; check the log.");
-                    page = startPage;
-                    instanceLog.UpdatedAt = DateTime.UtcNow;
-                    Dialog.ShowMessage(Utility.TitleError, "An error occurred while downloading data. Please try again or check log files.", Dialog.Type.Error);
-                }
-
-                try
-                {
-                    instanceLog.UpdatedAt = DateTime.UtcNow;
-                    _logger.LogInformation("Saving instance log.");
-                    await SaveInstanceLog(instanceLog);
-                    _logger.LogInformation("Intance log saved.");
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError($"Error saving instance log.");
-                    _logger.LogError("Instance logging failed ({ErrorType}).", ex.GetType().Name);
+                    _logger.LogError("Unable to obtain or release the collection lock ({ErrorType}).", ex.GetType().Name);
+                    AddLineToTheTextbox("Collection lock unavailable. Check the configured database and log files.");
                 }
                 finally
                 {

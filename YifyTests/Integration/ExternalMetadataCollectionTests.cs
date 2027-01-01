@@ -96,6 +96,20 @@ public sealed class ExternalMetadataCollectionTests : IDisposable
         public IExternalMetadataClient Create(CollectionSettings settings) => new ExternalMetadataClient(settings, handler);
     }
 
+    private sealed class FixtureLock(bool busy = false) : ICollectionExecutionLock
+    {
+        public int Releases { get; private set; }
+        public IDisposable? TryAcquire(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return busy ? null : new Lease(() => Releases++);
+        }
+        private sealed class Lease(Action release) : IDisposable
+        {
+            public void Dispose() => release();
+        }
+    }
+
     private sealed class Sink(Action? afterCommit = null) : ICollectionPageSink
     {
         public List<int> CommittedPages { get; } = [];
@@ -122,7 +136,7 @@ public sealed class ExternalMetadataCollectionTests : IDisposable
     {
         using var handler = new Handler(call => call == 1 ? Response(1, 3, 100, 100) : Response(2, 3, 100));
         var sink = new Sink();
-        var result = await new CollectionOrchestrator(new Factory(handler), sink)
+        var result = await new CollectionOrchestrator(new Factory(handler), sink, new FixtureLock())
             .RunAsync(Snapshot(), FileLogStream.ApiCollection);
         Assert.Equal(CollectionOutcome.Completed, result.Outcome);
         Assert.Equal(new[] { 1, 2 }, sink.CommittedPages);
@@ -138,9 +152,11 @@ public sealed class ExternalMetadataCollectionTests : IDisposable
     {
         using var handler = new Handler(call => call == 1 ? Response(1, 3, 100, 101) : new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
         var sink = new Sink();
-        var result = await new CollectionOrchestrator(new Factory(handler), sink)
+        var executionLock = new FixtureLock();
+        var result = await new CollectionOrchestrator(new Factory(handler), sink, executionLock)
             .RunAsync(Snapshot(), FileLogStream.ApiCollection);
         Assert.Equal(CollectionOutcome.Failed, result.Outcome);
+        Assert.Equal(1, executionLock.Releases);
         Assert.Equal(2L, result.NextPage);
         Assert.Equal(2L, result.MoviesCommitted);
         Assert.Equal(new[] { 1 }, sink.CommittedPages);
@@ -153,9 +169,11 @@ public sealed class ExternalMetadataCollectionTests : IDisposable
         using var cancellation = new CancellationTokenSource();
         using var handler = new Handler(_ => Response(1, 3, 100, 101));
         var sink = new Sink(cancellation.Cancel);
-        var result = await new CollectionOrchestrator(new Factory(handler), sink)
+        var executionLock = new FixtureLock();
+        var result = await new CollectionOrchestrator(new Factory(handler), sink, executionLock)
             .RunAsync(Snapshot(), FileLogStream.DesktopCollection, token: cancellation.Token);
         Assert.Equal(CollectionOutcome.Cancelled, result.Outcome);
+        Assert.Equal(1, executionLock.Releases);
         Assert.Single(sink.CommittedPages);
         Assert.Single(handler.Requests);
         Assert.Equal(2L, result.NextPage);
@@ -166,11 +184,24 @@ public sealed class ExternalMetadataCollectionTests : IDisposable
     {
         using var handler = new Handler(_ => Response(1, 0));
         var sink = new Sink();
-        var result = await new CollectionOrchestrator(new Factory(handler), sink)
+        var result = await new CollectionOrchestrator(new Factory(handler), sink, new FixtureLock())
             .RunAsync(Snapshot(), FileLogStream.ApiCollection);
         Assert.Equal(CollectionOutcome.Completed, result.Outcome);
         Assert.Equal(0L, result.MoviesCommitted);
         Assert.Single(handler.Requests);
+    }
+
+    [Fact]
+    public async Task BusyExecutionDoesNotCallClientOrSink()
+    {
+        using var handler = new Handler(_ => throw new InvalidOperationException("Must not fetch when locked."));
+        var sink = new Sink();
+        var result = await new CollectionOrchestrator(new Factory(handler), sink, new FixtureLock(busy: true))
+            .RunAsync(Snapshot(), FileLogStream.ApiCollection);
+        Assert.Equal(CollectionOutcome.Busy, result.Outcome);
+        Assert.Equal(0L, result.PagesCommitted);
+        Assert.Empty(sink.CommittedPages);
+        Assert.Empty(handler.Requests);
     }
 
     public void Dispose()

@@ -30,7 +30,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 - [x] 3.2 Configuration management APIs (CI 53195468570 passed all 105 tests; 62 warnings, 0 errors).
 - [x] 3.3 Configurable file-only Serilog logging; retention and paths (CI 53196265271 passed all 108 tests; 62 warnings, 0 errors).
 - [x] 3.4 Extract collection orchestration and external client from WinForms; configurable certificate validation, no automatic retry upon external API failure (CI 53197329145 passed all 118 tests; 42 warnings, 0 errors).
-- [ ] 3.5 Establish external metadata mapping and execution boundary rules; preserve duplicates for manual review and never silently truncate data.
+- [x] 3.5 Establish external metadata mapping and execution boundary rules; preserve duplicates for manual review and never silently truncate data (CI 53198139200 passed all 123 tests; 42 warnings, 0 errors).
 - [ ] 3.6 Cross-process execution lock shared by WinForms and Quartz.
 - [ ] 3.7 Cancellation and checkpoint management; define pause/resume and recovery semantics.
 
@@ -78,7 +78,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 
 ## Progress and task checklist
 
-Current task: **3.5 — Metadata mapping and page transaction boundaries**. Task 3.4 verified in [CI 53197329145](https://github.com/ariasher/YifyFileDownloader/actions/runs/53197329145) (118 passed). Task 3.5 source/tests pending CI: shared criteria-based mapping, permitted duplicate rows, atomic raw response + metadata write, explicit rejection of oversized data and cancellation/rollback tests; transitional desktop uses common page sink.
+Current task: **3.6 — Cross-process execution coordination**. Task 3.5 verified in [CI 53198139200](https://github.com/ariasher/YifyFileDownloader/actions/runs/53198139200) (123 passed). Task 3.6 source/tests pending CI: per-database exclusive OS file lock, busy/no-external-call outcome, ownership release on failure/cancellation/process termination and transitional desktop lock integration.
 
 For each task:
 1. Read current feature HEAD and applicable instructions; review scope and resolve and document in-scope design decisions; request only necessary missing external inputs.

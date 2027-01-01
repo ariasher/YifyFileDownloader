@@ -374,3 +374,4 @@ FodyWeavers.xsd
 *.sqlite3-wal
 *.sqlite3-shm
 appsettings.Local.json
+*.collection.lock

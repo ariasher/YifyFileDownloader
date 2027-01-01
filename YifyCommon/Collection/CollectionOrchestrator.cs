@@ -5,7 +5,7 @@ using YifyCommon.Models.Utilities;
 
 namespace YifyCommon.Collection;
 
-public enum CollectionOutcome { Completed, Cancelled, Failed }
+public enum CollectionOutcome { Completed, Cancelled, Failed, Busy }
 
 public sealed record PageCommitResult(int Movies, int Torrents);
 public sealed record CollectionProgress(int Page, long PagesCommitted, long MoviesCommitted, long TorrentsCommitted);
@@ -19,7 +19,8 @@ public interface ICollectionPageSink
         DateTime runStartedAt, CancellationToken token);
 }
 
-public sealed class CollectionOrchestrator(IExternalMetadataClientFactory clients, ICollectionPageSink sink)
+public sealed class CollectionOrchestrator(IExternalMetadataClientFactory clients, ICollectionPageSink sink,
+    ICollectionExecutionLock executionLock)
 {
     public async Task<CollectionResult> RunAsync(SettingsSnapshot snapshot, FileLogStream stream,
         IProgress<CollectionProgress>? progress = null, CancellationToken token = default)
@@ -34,6 +35,13 @@ public sealed class CollectionOrchestrator(IExternalMetadataClientFactory client
         var log = logger.ForContext("RunId", Guid.NewGuid()).ForContext("SettingsRevision", snapshot.Revision);
         try
         {
+            token.ThrowIfCancellationRequested();
+            using var lease = executionLock.TryAcquire(token);
+            if (lease is null)
+            {
+                log.Information("Metadata collection not started: another execution owns the database lock.");
+                return Result(CollectionOutcome.Busy, "Another collection execution is already running.");
+            }
             token.ThrowIfCancellationRequested();
             using var client = clients.Create(settings);
             log.Information("Metadata collection started at page {Page}", nextPage);
