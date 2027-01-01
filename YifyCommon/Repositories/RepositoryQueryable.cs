@@ -15,7 +15,7 @@ public class RepositoryQueryable<T>(YTSDbContext dbContext) : IRepositoryQueryab
         IQueryable<T> query = dbContext.Set<T>().AsNoTracking();
 
         if (!all)
-            query = query.Where(model => model.IsActive == true);
+            query = query.Where(model => model.IsActive == true && model.DeletedAt == null);
 
         return predicate is null ? query : query.Where(predicate);
     }

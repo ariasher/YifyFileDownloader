@@ -15,7 +15,8 @@ public class YTSDbContext : DbContext
             .HasMany(m => m.Torrents)
             .WithOne(t => t.MovieDetails)
             .HasForeignKey(t => t.MovieId)
-            .HasPrincipalKey(m => m.Id);
+            .HasPrincipalKey(m => m.Id)
+            .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<API>().Property(b => b.IsActive).HasDefaultValue(true);
         modelBuilder.Entity<MovieDetails>().Property(b => b.IsActive).HasDefaultValue(true);
@@ -25,27 +26,29 @@ public class YTSDbContext : DbContext
         modelBuilder.Entity<API>().Property(b => b.Response).HasColumnType("blob");
     }
 
-    public override int SaveChanges()
+    // Movie/torrent data must be removed logically through lifecycle services.
+    // Restrict the relationship as well, so the database does not cascade a hard delete.
+    private void PrepareSave()
     {
-        this.AutoTruncateStringToMaxLength();
-        return base.SaveChanges();
-    }
+        if (ChangeTracker.Entries().Any(entry =>
+            entry.State == EntityState.Deleted &&
+            entry.Entity is MovieDetails or TorrentDetails))
+        {
+            throw new InvalidOperationException("Hard deletion of movie or torrent metadata is not permitted.");
+        }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = new CancellationToken())
-    {
         this.AutoTruncateStringToMaxLength();
-        return base.SaveChangesAsync(cancellationToken);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
-        this.AutoTruncateStringToMaxLength();
+        PrepareSave();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = new CancellationToken())
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
-        this.AutoTruncateStringToMaxLength();
+        PrepareSave();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 

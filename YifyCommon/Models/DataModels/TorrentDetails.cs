@@ -10,6 +10,8 @@ namespace YifyCommon.Models.DataModels;
 [Index(nameof(Quality))]
 [Index(nameof(Type))]
 [Index(nameof(MovieId))]
+[Index(nameof(Hash))]
+[Index(nameof(MovieId), nameof(DeletedAt), nameof(IsActive), nameof(Id))]
 [Table("TORRENT_DETAILS")]
 public class TorrentDetails : BaseModel
 {

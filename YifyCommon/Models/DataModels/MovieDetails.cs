@@ -20,6 +20,8 @@ namespace YifyCommon.Models.DataModels;
 [Index(nameof(Title))]
 [Index(nameof(EnglishTitle))]
 [Index(nameof(MId))]
+[Index(nameof(ImdbCode))]
+[Index(nameof(DeletedAt), nameof(IsActive), nameof(Id))]
 [Table("MOVIE_DETAILS")]
 public class MovieDetails : BaseModel
 {
