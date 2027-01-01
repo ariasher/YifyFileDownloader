@@ -27,6 +27,14 @@ Backend targets .NET 8 and EF Core 9.0.5, with Serilog, AutoMapper, Swashbuckle 
 - Movie/torrent business identifiers are not reliably unique; duplicate review is an intentional human task, not a collection-time uniqueness constraint.
 - No meaningful automated tests or CI workflow found during static review. Runtime behavior, live SQLite records, package vulnerabilities and build were not validated.
 
+## Upgrade checkpoint — task 1.4 (2027-01-02)
+
+The backend feature branch now targets .NET 10: net10.0 for API, common and tests; net10.0-windows for WinForms. Root global.json selects a stable SDK in the .NET 10 line. EF Core runtime, SQLite and retained SQL Server provider, PMC tools, API design-time package, and local dotnet-ef are aligned to 10.0.16. Microsoft.Extensions.Hosting is 10.0.16, Serilog.Extensions.Logging 10.0.0, Swashbuckle and annotations 10.3.1, Microsoft.NET.Test.Sdk 18.0.1. The legacy API-versioning package is replaced by Asp.Versioning.Mvc 10.2.1; register MVC integration and combine existing header and URL segment readers so existing versioned routes are supported. No database migration, logging behavior, business logic, frontend or schema changes are part of this upgrade.
+
+Verification: project/manifest configuration statically checked; NuGet package metadata reviewed, but restore, compilation, unit tests and route smoke tests could not run because the execution environment lacks dotnet. Verify in task 1.5 using .NET 10 before functional refactoring. On Windows: `dotnet restore YifyFileDownloader.sln`, `dotnet build YifyFileDownloader.sln --no-restore`, `dotnet test YifyTests/YifyTests.csproj --no-build`, and `dotnet tool restore --tool-manifest YifyApi/.config/dotnet-tools.json`. Run API smoke tests using an isolated database. On non-Windows, Windows targeting may require `-p:EnableWindowsTargeting=true`; actual WinForms execution still requires Windows. Do not apply migrations to live data for verification.
+
+Deferred: AutoMapper 14.0.0 targets .NET 8 and is framework-compatible, but [NuGet lists high-severity advisories](https://www.nuget.org/packages/AutoMapper/14.0.0) and [15+ introduces licensing/configuration requirements](https://docs.automapper.io/en/stable/15.0-Upgrade-Guide.html). Do not release with the known vulnerable dependency; decide on explicit mapping or a properly licensed patched version during refactoring. Other existing packages remain until their relevant tasks; this was not a complete dependency audit.
+
 ## 2. Target component architecture
 
 ```mermaid

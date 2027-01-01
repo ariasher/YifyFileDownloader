@@ -7,9 +7,9 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 - [x] 1.1 Static technical review of backend develop and frontend main (runtime/build/database not tested).
 - [x] 1.2 Create requirements, architecture, roadmap and repository instructions; commit docs to feature in both repositories. (Status is effective once the docs commits are verified.)
 - [x] 1.3 Establish three branches per repository; feature based on develop (UI develop created from main).
-- [ ] 1.4 Upgrade backend to .NET 10 LTS; align EF Core, tools and other dependencies; verify baseline restore/build or document blockers.
-- [ ] 1.5 Establish automated test baseline (isolated test DB, references, tests for existing behavior).
-- [ ] 1.6 Refactor repositories/services and context/transaction lifetimes; address query defects without changing agreed behavior.
+- [x] 1.4 Upgrade backend to .NET 10 LTS and align EF Core, tooling and compatible infrastructure dependencies (source changes complete; restore/build/tests blocked by unavailable SDK; verify before further functional refactoring).
+- [ ] 1.5 Establish automated test baseline (first verify .NET 10 restore/build and existing API routes; isolated test DB, references, tests for existing behavior).
+- [ ] 1.6 Refactor repositories/services and context/transaction lifetimes; address query defects without changing agreed behavior. Resolve AutoMapper 14 security/licensing decision (prefer explicit mapping if approved) before release.
 - [ ] 1.7 Finalize schema, identities, audit fields, logical deletion semantics, indexes and new storage. No business uniqueness constraints that prevent intentional duplicates.
 - [ ] 1.8 Implement and test EF Core migrations on a copy; preserve data and rollback/backup guidance.
 - [ ] 1.9 Standardize infrastructure/configuration bootstrap and API contracts, errors, local exposure, validation and date/pagination handling.
@@ -73,12 +73,12 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 - [ ] 7.1 End-to-end integration and regression tests (including WinForms on Windows).
 - [ ] 7.2 Security review including dependency checks, loopback configuration and explicit TLS bypass setting.
 - [ ] 7.3 Performance/SQLite optimization and execution coordination testing.
-- [ ] 7.4 Final documentation and setup/upgrade/backup instructions.
+- [ ] 7.4 Final documentation and setup/upgrade/backup instructions; create/update root README.md for both repositories after implementation, and update or link the existing nested backend README as appropriate.
 - [ ] 7.5 Release readiness summary; user reviews and manually merges. No assistant merges.
 
 ## Progress and task checklist
 
-Next task: **1.4 — .NET 10 upgrade**. No runtime changes were made in 1.2 or 1.3.
+Next task: **1.5 — Establish automated test baseline**, including verification of the .NET 10 upgrade when an SDK-equipped environment is available. Task 1.4 modified source/project configuration only; no migrations were applied.
 
 For each task:
 1. Read current feature HEAD and applicable instructions; agree scope and unresolved decisions.
