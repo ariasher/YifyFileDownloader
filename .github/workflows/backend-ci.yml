@@ -1,0 +1,40 @@
+name: Backend build and tests
+
+on:
+  push:
+    branches: [feature]
+    paths:
+      - 'YifyApi/**'
+      - 'YifyCommon/**'
+      - 'YifyFileDownloader/**'
+      - 'YifyTests/**'
+      - 'YifyFileDownloader.sln'
+      - 'global.json'
+      - '.github/workflows/backend-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: SDK information
+        run: dotnet --info
+      - name: Restore solution
+        run: dotnet restore YifyFileDownloader.sln
+      - name: Restore EF tool
+        run: dotnet tool restore --tool-manifest YifyApi/.config/dotnet-tools.json
+      - name: Build solution
+        run: dotnet build YifyFileDownloader.sln --configuration Release --no-restore
+      - name: Run tests
+        run: dotnet test YifyTests/YifyTests.csproj --configuration Release --no-build --logger "console;verbosity=normal"

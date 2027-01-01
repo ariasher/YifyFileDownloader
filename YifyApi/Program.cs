@@ -83,3 +83,6 @@ Serilog.Core.Logger BuildLogger(IConfiguration configuration)
                     .MinimumLevel.Information()
                     .CreateLogger();
 }
+
+// Expose the application entry point to ASP.NET Core integration tests.
+public partial class Program { }
