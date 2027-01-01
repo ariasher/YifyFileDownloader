@@ -12,6 +12,7 @@ namespace YifyApi.Extensions
         {
             service.AddScoped<DataControllerHelper>();
             service.AddScoped<BulkMetadataService>();
+            service.AddScoped<DuplicateReviewService>();
             service.AddScoped(typeof(IRepository<>), typeof(Repository<>));
             service.AddScoped(typeof(IRepositoryAsync<>), typeof(RepositoryAsync<>));
             service.AddScoped(typeof(IRepositoryQueryable<>), typeof(RepositoryQueryable<>));
