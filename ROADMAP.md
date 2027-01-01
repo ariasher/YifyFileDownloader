@@ -9,7 +9,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 - [x] 1.3 Establish three branches per repository; feature based on develop (UI develop created from main).
 - [x] 1.4 Upgrade backend to .NET 10 LTS and align EF Core, tooling and compatible infrastructure dependencies, including AutoMapper 17.0.0 with user-provided Community license (source changes and Windows CI restore/build/tests verified; local SDK and actual license validation still unavailable).
 - [x] 1.5 Establish automated test baseline (unit, SQLite integration and API smoke tests implemented; local .NET SDK unavailable; automated build/test workflow configured, Windows CI run 53185907357 passed after aligning Newtonsoft.Json 13.0.4: 20 passed, 3 intentionally skipped, 67 build warnings, 0 errors).
-- [ ] 1.6 Refactor repositories/services and context/transaction lifetimes; address query defects without changing agreed behavior. Preserve the upgraded mapping dependency and verify mapping correctness in the read API task.
+- [x] 1.6 Refactor repositories/services and context/transaction lifetimes; address query defects without changing agreed behavior. Windows CI run 53186489962 passed: 27 passed, 2 intentionally skipped, 63 warnings, 0 errors; interactive WinForms verification remains for phase 5. Mapping correctness remains in task 2.1.
 - [ ] 1.7 Finalize schema, identities, audit fields, logical deletion semantics, indexes and new storage. No business uniqueness constraints that prevent intentional duplicates.
 - [ ] 1.8 Implement and test EF Core migrations on a copy; preserve data and rollback/backup guidance.
 - [ ] 1.9 Standardize infrastructure/configuration bootstrap and API contracts, errors, local exposure, validation and date/pagination handling.
@@ -78,7 +78,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 
 ## Progress and task checklist
 
-Current task: **1.6 — Refactor repositories and services**. Baseline [CI 53185907357](https://github.com/ariasher/YifyFileDownloader/actions/runs/53185907357) passed (20 tests passed, 3 skipped). Task 1.6 source/test changes pending CI verification: context-scoped unit of work, no-tracking reads, shared query construction, stable sorting and overflow-safe pagination, operation-scoped WinForms contexts, and isolated repository regression tests. Enable the pagination regression; two other skipped tests remain for their corresponding API tasks. WinForms interactive verification remains for phase 5 and actual license validation is local.
+Next task: **1.7 — Schema and lifecycle semantics**. Task 1.6 verified in [CI 53186489962](https://github.com/ariasher/YifyFileDownloader/actions/runs/53186489962) (27 passed, 2 skipped). One material lifecycle decision requires user input: when restoring a deleted movie, should torrents deleted by that movie's cascade be restored automatically with their pre-deletion activation state, while independently deleted torrents remain deleted (recommended), or should all associated torrents remain deleted until manually restored? Do not infer approval or repeatedly ask; other schema work may proceed only where independent of this decision. Actual license validation remains local.
 
 For each task:
 1. Read current feature HEAD and applicable instructions; review scope and clarify only material unresolved decisions.
