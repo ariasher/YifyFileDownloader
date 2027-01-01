@@ -7,4 +7,4 @@ public enum MetadataWriteStatus
     Conflict
 }
 
-public sealed record MetadataWriteResult<T>(MetadataWriteStatus Status, T? Entity = default) where T : class;
+public sealed record MetadataWriteResult<T>(MetadataWriteStatus Status, T? Entity = default, bool Changed = false) where T : class;

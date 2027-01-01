@@ -17,7 +17,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 ## Phase 2 — Data APIs
 
 - [x] 2.1 Movie retrieval, detail, filtering, sorting and stable pagination with count (CI 53189900536 passed all 63 tests, zero skipped, 60 warnings, zero errors).
-- [ ] 2.2 Movie creation and modification.
+- [x] 2.2 Movie creation and modification (CI 53190427407 passed all 68 tests; 60 warnings, 0 errors).
 - [ ] 2.3 Movie activation/deactivation, soft deletion with child handling and restoration.
 - [ ] 2.4 Torrent metadata retrieval, create/update, activation/deactivation, soft deletion and restoration.
 - [ ] 2.5 Bulk operations and outcome contract.
@@ -78,7 +78,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 
 ## Progress and task checklist
 
-Current task: **2.2 — Movie creation and modification**. Task 2.1 verified in [CI 53189900536](https://github.com/ariasher/YifyFileDownloader/actions/runs/53189900536): 63 passed, zero skipped. Task 2.2 source and tests pending CI: validated metadata body, POST create and PUT update, preserve audit/lifecycle/child state, allow duplicates and reject edits to deleted records. No live data accessed.
+Current task: **2.3 — Movie lifecycle**. Task 2.2 verified in [CI 53190427407](https://github.com/ariasher/YifyFileDownloader/actions/runs/53190427407) (68 passed). Task 2.3 source/tests pending CI: activation/deactivation, soft deletion and provenance-aware restoration, idempotent operations and atomic rollback on failure. No live data touched.
 
 For each task:
 1. Read current feature HEAD and applicable instructions; review scope and resolve and document in-scope design decisions; request only necessary missing external inputs.

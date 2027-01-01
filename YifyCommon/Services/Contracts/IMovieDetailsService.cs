@@ -14,4 +14,5 @@ public interface IMovieDetailsService : IDataManipulationServiceAsync<MovieDetai
     Task<MovieDetails?> FindDetailAsync(long id, MetadataScope scope, CancellationToken cancellationToken = default);
     Task<MovieDetails> CreateAsync(MovieMetadataInput input, CancellationToken cancellationToken = default);
     Task<MetadataWriteResult<MovieDetails>> UpdateAsync(long id, MovieMetadataInput input, CancellationToken cancellationToken = default);
+    Task<MetadataWriteResult<MovieDetails>> ChangeLifecycleAsync(long id, MetadataLifecycleAction action, CancellationToken cancellationToken = default);
 }

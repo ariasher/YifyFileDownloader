@@ -81,6 +81,32 @@ public class DataController(DataControllerHelper helper, ILogger<DataController>
         };
     }
 
+    [HttpPut("Movies/{id:long}/activation")]
+    public Task<IActionResult> SetMovieActivation(long id, [FromBody] ActivationRequest request, CancellationToken token) =>
+        MovieLifecycleResponse(id, request.IsActive == true ? MetadataLifecycleAction.Activate : MetadataLifecycleAction.Deactivate, token);
+
+    [HttpDelete("Movies/{id:long}")]
+    public Task<IActionResult> DeleteMovie(long id, CancellationToken token) =>
+        MovieLifecycleResponse(id, MetadataLifecycleAction.SoftDelete, token);
+
+    [HttpPost("Movies/{id:long}/restore")]
+    public Task<IActionResult> RestoreMovie(long id, CancellationToken token) =>
+        MovieLifecycleResponse(id, MetadataLifecycleAction.Restore, token);
+
+    private async Task<IActionResult> MovieLifecycleResponse(long id, MetadataLifecycleAction action, CancellationToken token)
+    {
+        if (id <= 0) return BadRequest(ResponseHelper.GetErrorResponse("Invalid movie ID."));
+        var result = await helper.ChangeMovieLifecycle(id, action, token);
+        return result.Status switch
+        {
+            MetadataWriteStatus.Success => Ok(ResponseHelper.GetSuccessResponse(result.Changed
+                ? "Movie state updated." : "Movie state unchanged.", result.Entity)),
+            MetadataWriteStatus.NotFound => NotFound(ResponseHelper.GetErrorResponse("Movie not found.")),
+            MetadataWriteStatus.Conflict => Conflict(ResponseHelper.GetErrorResponse("Restore the deleted movie before changing activation.")),
+            _ => throw new InvalidOperationException("Unexpected movie lifecycle result.")
+        };
+    }
+
     private IActionResult MovieResponse(PagedResult<MovieDTO> result)
     {
         logger.LogInformation("Movies found = {count}, total = {total}.", result.Items.Count, result.TotalCount);

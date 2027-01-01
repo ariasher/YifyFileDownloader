@@ -83,6 +83,31 @@ public class MovieDetailsService(IRepositoryContainer<MovieDetails> container, Y
         return new(MetadataWriteStatus.Success, movie);
     }
 
+    public async Task<MetadataWriteResult<MovieDetails>> ChangeLifecycleAsync(long id, MetadataLifecycleAction action,
+        CancellationToken cancellationToken = default)
+    {
+        // Own the read/modify/write boundary; all child and parent changes commit together.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var movie = await dbContext.MovieDetails.Include(movie => movie.Torrents)
+            .SingleOrDefaultAsync(movie => movie.Id == id, cancellationToken);
+        if (movie is null) return new(MetadataWriteStatus.NotFound);
+
+        var result = MetadataLifecycle.ApplyMovie(movie, action, DateTime.UtcNow);
+        try
+        {
+            if (result.Changed)
+                await dbContext.SaveChangesAsync(cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+            return result;
+        }
+        catch
+        {
+            dbContext.ChangeTracker.Clear();
+            throw;
+        }
+    }
+
     private static void ApplyMetadata(MovieDetails movie, MovieMetadataInput input)
     {
         movie.MId = input.MovieId;

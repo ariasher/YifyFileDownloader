@@ -41,6 +41,12 @@ public class DataControllerHelper(IMovieDetailsService movies, IMapper mapper)
         return new(result.Status, result.Entity is null ? null : mapper.Map<MovieDTO>(result.Entity));
     }
 
+    public async Task<MetadataWriteResult<MovieDTO>> ChangeMovieLifecycle(long id, MetadataLifecycleAction action, CancellationToken token)
+    {
+        var result = await movies.ChangeLifecycleAsync(id, action, token);
+        return new(result.Status, result.Entity is null ? null : mapper.Map<MovieDTO>(result.Entity), result.Changed);
+    }
+
     private static Expression<Func<MovieDetails, bool>> GetFilterExpressionTree(MoviesRequestFilter filter)
     {
         Expression<Func<MovieDetails, bool>> condition = movie => true;
