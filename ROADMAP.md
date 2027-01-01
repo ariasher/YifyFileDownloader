@@ -27,7 +27,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 ## Phase 3 — Shared services and configuration
 
 - [x] 3.1 Shared settings persistence, validation and per-execution snapshots (CI 53194852567 passed all 102 tests; 62 warnings, 0 errors, including migration and concurrent edits).
-- [ ] 3.2 Configuration management APIs.
+- [x] 3.2 Configuration management APIs (CI 53195468570 passed all 105 tests; 62 warnings, 0 errors).
 - [ ] 3.3 Configurable file-only Serilog logging; retention and paths.
 - [ ] 3.4 Extract collection orchestration and external client from WinForms; configurable certificate validation, no automatic retry upon external API failure.
 - [ ] 3.5 Establish external metadata mapping and execution boundary rules; preserve duplicates for manual review and never silently truncate data.
@@ -78,7 +78,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 
 ## Progress and task checklist
 
-Current task: **3.2 — Configuration management API**. Task 3.1 verified in [CI 53194852567](https://github.com/ariasher/YifyFileDownloader/actions/runs/53194852567) (102 passed). Task 3.2 source/tests pending CI: GET/PUT revision-checked configuration, explicit full-document validation, execution-settings readiness and stale-write conflict responses.
+Current task: **3.3 — Configurable file logging**. Task 3.2 verified in [CI 53195468570](https://github.com/ariasher/YifyFileDownloader/actions/runs/53195468570) (105 passed). Task 3.3 source/tests pending CI: shared Serilog file logger, explicit stream paths, minimum levels, rolling/retention, startup bootstrap and persisted host settings; execution logger hookup in task 3.4 and WinForms integration in phase 5.
 
 For each task:
 1. Read current feature HEAD and applicable instructions; review scope and resolve and document in-scope design decisions; request only necessary missing external inputs.

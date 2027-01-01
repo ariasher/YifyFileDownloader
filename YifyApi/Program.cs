@@ -2,12 +2,12 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
-using Serilog.Events;
+using Serilog.Extensions.Logging;
 using System.Net;
 using System.Text.Json.Serialization;
 using YifyApi.Extensions;
 using YifyApi.Utilities.Helpers;
-using YifyCommon.Extensions;
+using YifyCommon.Logging;
 using YifyCommon.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,9 +17,16 @@ if (builder.Configuration.GetSection("Kestrel:Endpoints").GetChildren().Any())
     throw new InvalidOperationException("Use loopback URLs instead of Kestrel endpoint overrides for the local API.");
 
 builder.WebHost.UseUrls(LocalApiBinding.ResolveUrls(builder.Configuration["urls"]));
-Log.Logger = BuildLogger(builder.Configuration);
+var connectionString = DatabaseBootstrap.ResolveConnectionString(
+    builder.Configuration.GetConnectionString("LocalDb"),
+    Environment.GetEnvironmentVariable(DatabaseBootstrap.DatabasePathVariable));
+var bootstrapLogger = FileLoggerFactory.Create(builder.Configuration.GetBootstrapLoggingSettings(),
+    FileLogStream.Api, builder.Configuration["Serilog:FilePath"]);
+Log.Logger = FileLoggerFactory.SelectHostLogger(connectionString, bootstrapLogger, FileLogStream.Api);
 builder.Logging.ClearProviders();
-builder.Logging.AddSerilog(Log.Logger);
+builder.Logging.SetMinimumLevel(LogLevel.Trace);
+builder.Logging.AddFilter<SerilogLoggerProvider>(null, LogLevel.Trace);
+builder.Logging.AddSerilog(Log.Logger, dispose: true);
 
 builder.Services
     .AddControllers()
@@ -50,9 +57,6 @@ builder.Services.AddApiVersioning(config =>
         new HeaderApiVersionReader("api-version"));
 }).AddMvc();
 
-var connectionString = DatabaseBootstrap.ResolveConnectionString(
-    builder.Configuration.GetConnectionString("LocalDb"),
-    Environment.GetEnvironmentVariable(DatabaseBootstrap.DatabasePathVariable));
 builder.Services.AddDbContextFactory<YTSDbContext>(options => options.UseSqlite(connectionString));
 
 builder.Services.AddServices();
@@ -90,20 +94,6 @@ if (app.Environment.IsDevelopment())
 app.UseAuthorization();
 app.MapControllers();
 app.Run();
-
-Serilog.Core.Logger BuildLogger(IConfiguration configuration)
-{
-    var settings = configuration.GetSerilogSettings();
-    return new LoggerConfiguration()
-        .WriteTo.File(settings.SerilogFilePath,
-            restrictedToMinimumLevel: settings.SerilogMinimumLevel.ToEnum<LogEventLevel>(),
-            rollingInterval: settings.SerilogRollingInterval.ToEnum<RollingInterval>(),
-            shared: settings.SerilogFileSharedBoolean,
-            fileSizeLimitBytes: settings.SerilogFileSizeLimitBytesLong,
-            rollOnFileSizeLimit: settings.SerilogRollOnFileSizeLimitBoolean)
-        .MinimumLevel.Information()
-        .CreateLogger();
-}
 
 // Expose the application entry point to ASP.NET Core integration tests.
 public partial class Program { }

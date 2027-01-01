@@ -56,7 +56,7 @@ public sealed class ApplicationSettingsService(IDbContextFactory<YTSDbContext> c
         return new SettingsSnapshot(row.Revision, row.UpdatedAt, settings);
     }
 
-    private static SettingsSnapshot ToSnapshot(ApplicationSettingsRow? row)
+    internal static SettingsSnapshot ToSnapshot(ApplicationSettingsRow? row)
     {
         if (row is null) return new SettingsSnapshot(0, null, new ApplicationSettings());
         if (row.SchemaVersion != SchemaVersion)
