@@ -26,7 +26,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 
 ## Phase 3 — Shared services and configuration
 
-- [ ] 3.1 Shared settings persistence, validation and per-execution snapshots.
+- [x] 3.1 Shared settings persistence, validation and per-execution snapshots (CI 53194852567 passed all 102 tests; 62 warnings, 0 errors, including migration and concurrent edits).
 - [ ] 3.2 Configuration management APIs.
 - [ ] 3.3 Configurable file-only Serilog logging; retention and paths.
 - [ ] 3.4 Extract collection orchestration and external client from WinForms; configurable certificate validation, no automatic retry upon external API failure.
@@ -78,7 +78,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 
 ## Progress and task checklist
 
-Current task: **3.1 — Shared settings**. Phase 2 completed; task 2.7 verified in [CI 53193889843](https://github.com/ariasher/YifyFileDownloader/actions/runs/53193889843) (92 passed). Task 3.1 source/migration/tests pending CI: shared singleton versioned settings, validated safe defaults, stale-write protection, immutable per-execution snapshots and isolated migration tests.
+Current task: **3.2 — Configuration management API**. Task 3.1 verified in [CI 53194852567](https://github.com/ariasher/YifyFileDownloader/actions/runs/53194852567) (102 passed). Task 3.2 source/tests pending CI: GET/PUT revision-checked configuration, explicit full-document validation, execution-settings readiness and stale-write conflict responses.
 
 For each task:
 1. Read current feature HEAD and applicable instructions; review scope and resolve and document in-scope design decisions; request only necessary missing external inputs.

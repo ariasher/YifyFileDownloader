@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using YifyCommon.Models.Constants;
 
 namespace YifyCommon.Models.Utilities;
@@ -6,33 +7,36 @@ namespace YifyCommon.Models.Utilities;
 public enum FileLogLevel { Verbose, Debug, Information, Warning, Error, Fatal }
 public enum FileLogRollingInterval { Day, Hour, Month }
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CollectionSettings
 {
-    public string Endpoint { get; init; } = "";
-    public int MinimumYear { get; init; } = 1980;
-    public int MinimumRating { get; init; } = 5;
-    public int PageSize { get; init; } = 20;
-    public int StartPage { get; init; } = 1;
-    public int DelayMilliseconds { get; init; } = 5000;
-    public int TimeoutSeconds { get; init; } = 30;
-    public string Qualities { get; init; } = "1080p,720p";
-    public MovieGenre Genre { get; init; } = MovieGenre.All;
-    public bool BypassTlsValidation { get; init; }
+    [JsonRequired] public string Endpoint { get; init; } = "";
+    [JsonRequired] public int MinimumYear { get; init; } = 1980;
+    [JsonRequired] public int MinimumRating { get; init; } = 5;
+    [JsonRequired] public int PageSize { get; init; } = 20;
+    [JsonRequired] public int StartPage { get; init; } = 1;
+    [JsonRequired] public int DelayMilliseconds { get; init; } = 5000;
+    [JsonRequired] public int TimeoutSeconds { get; init; } = 30;
+    [JsonRequired] public string Qualities { get; init; } = "1080p,720p";
+    [JsonRequired] public MovieGenre Genre { get; init; } = MovieGenre.All;
+    [JsonRequired] public bool BypassTlsValidation { get; init; }
 }
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileLoggingSettings
 {
-    public FileLogLevel MinimumLevel { get; init; } = FileLogLevel.Information;
-    public string Directory { get; init; } = "";
-    public FileLogRollingInterval RollingInterval { get; init; } = FileLogRollingInterval.Day;
-    public int RetainedFileCount { get; init; } = 14;
-    public long FileSizeLimitBytes { get; init; } = 16 * 1024 * 1024;
+    [JsonRequired] public FileLogLevel MinimumLevel { get; init; } = FileLogLevel.Information;
+    [JsonRequired] public string Directory { get; init; } = "";
+    [JsonRequired] public FileLogRollingInterval RollingInterval { get; init; } = FileLogRollingInterval.Day;
+    [JsonRequired] public int RetainedFileCount { get; init; } = 14;
+    [JsonRequired] public long FileSizeLimitBytes { get; init; } = 16 * 1024 * 1024;
 }
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ApplicationSettings
 {
-    public CollectionSettings Collection { get; init; } = new();
-    public FileLoggingSettings Logging { get; init; } = new();
+    [JsonRequired] public CollectionSettings Collection { get; init; } = new();
+    [JsonRequired] public FileLoggingSettings Logging { get; init; } = new();
 
     public IReadOnlyList<string> Validate(bool forExecution = false)
     {

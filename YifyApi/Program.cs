@@ -53,7 +53,7 @@ builder.Services.AddApiVersioning(config =>
 var connectionString = DatabaseBootstrap.ResolveConnectionString(
     builder.Configuration.GetConnectionString("LocalDb"),
     Environment.GetEnvironmentVariable(DatabaseBootstrap.DatabasePathVariable));
-builder.Services.AddDbContext<YTSDbContext>(options => options.UseSqlite(connectionString));
+builder.Services.AddDbContextFactory<YTSDbContext>(options => options.UseSqlite(connectionString));
 
 builder.Services.AddServices();
 // AutoMapper discovers its license from AUTOMAPPER_LICENSE_KEY or LUCKYPENNY_LICENSE_KEY.
