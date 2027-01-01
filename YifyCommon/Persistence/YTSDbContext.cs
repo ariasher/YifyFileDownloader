@@ -32,7 +32,7 @@ public class YTSDbContext : DbContext
     {
         if (ChangeTracker.Entries().Any(entry =>
             entry.State == EntityState.Deleted &&
-            entry.Entity is MovieDetails or TorrentDetails))
+            entry.Entity is global::YifyCommon.Models.DataModels.MovieDetails or global::YifyCommon.Models.DataModels.TorrentDetails))
         {
             throw new InvalidOperationException("Hard deletion of movie or torrent metadata is not permitted.");
         }
