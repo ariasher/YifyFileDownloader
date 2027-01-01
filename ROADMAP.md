@@ -10,7 +10,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 - [x] 1.4 Upgrade backend to .NET 10 LTS and align EF Core, tooling and compatible infrastructure dependencies, including AutoMapper 17.0.0 with user-provided Community license (source changes and Windows CI restore/build/tests verified; local SDK and actual license validation still unavailable).
 - [x] 1.5 Establish automated test baseline (unit, SQLite integration and API smoke tests implemented; local .NET SDK unavailable; automated build/test workflow configured, Windows CI run 53185907357 passed after aligning Newtonsoft.Json 13.0.4: 20 passed, 3 intentionally skipped, 67 build warnings, 0 errors).
 - [x] 1.6 Refactor repositories/services and context/transaction lifetimes; address query defects without changing agreed behavior. Windows CI run 53186489962 passed: 27 passed, 2 intentionally skipped, 63 warnings, 0 errors; interactive WinForms verification remains for phase 5. Mapping correctness remains in task 2.1.
-- [ ] 1.7 Finalize schema, identities, audit fields, logical deletion semantics, indexes and new storage. No business uniqueness constraints that prevent intentional duplicates.
+- [x] 1.7 Finalize existing metadata schema, identities, audit fields, logical deletion semantics and indexes. CI run 53187759943 passed (31 passed, 2 skipped, 63 warnings, 0 errors). Dedicated settings/job/lock storage is deferred to the relevant contract tasks rather than speculative schema; no unique business identifiers.
 - [ ] 1.8 Implement and test EF Core migrations on a copy; preserve data and rollback/backup guidance.
 - [ ] 1.9 Standardize infrastructure/configuration bootstrap and API contracts, errors, local exposure, validation and date/pagination handling.
 
@@ -55,7 +55,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 ## Phase 6 — Angular UI (separate repository)
 
 - [ ] 6.1 Framework/toolchain upgrade and project baseline.
-- [ ] 6.2 Component library selection, confirm with user.
+- [ ] 6.2 Component library selection; document compatible choice under delegated feature-branch authority.
 - [ ] 6.3 Application layout, navigation and themes.
 - [ ] 6.4 Reusable components including searchable dropdowns.
 - [ ] 6.5 Typed API integration, errors, loading and empty states.
@@ -78,7 +78,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 
 ## Progress and task checklist
 
-Current task: **1.7 — Schema and lifecycle semantics**. Independent safeguards [verified in Windows CI 53187266624](https://github.com/ariasher/YifyFileDownloader/actions/runs/53187266624) (30 passed, 2 skipped, 63 warnings, 0 errors). User delegated all in-scope implementation decisions on feature (2027-01-02). Chosen lifecycle rule: restore only cascade-deleted torrents, retain pre-deletion activation, and leave independently deleted torrents deleted. Add a provenance column and constraint; verification pending before task 1.8. No live database touched.
+Current task: **1.8 — Implement and test SQLite migration**. Task 1.7 verified in [CI 53187759943](https://github.com/ariasher/YifyFileDownloader/actions/runs/53187759943) (31 passed, 2 skipped). Migration and snapshot changes, synthetic legacy backup-copy/upgrade/downgrade tests, and migration guidance are implemented; CI verification pending. Local live data was not accessed or altered. See [MIGRATIONS.md](MIGRATIONS.md).
 
 For each task:
 1. Read current feature HEAD and applicable instructions; review scope and resolve and document in-scope design decisions; request only necessary missing external inputs.

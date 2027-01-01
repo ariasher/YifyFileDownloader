@@ -15,9 +15,9 @@ namespace YifyCommon.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "7.0.13");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
-            modelBuilder.Entity("YifyFileDownloader.Models.DataModels.API", b =>
+            modelBuilder.Entity("YifyCommon.Models.DataModels.API", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -77,7 +77,7 @@ namespace YifyCommon.Migrations
                     b.ToTable("API");
                 });
 
-            modelBuilder.Entity("YifyFileDownloader.Models.DataModels.InstanceLogs", b =>
+            modelBuilder.Entity("YifyCommon.Models.DataModels.InstanceLogs", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -120,7 +120,7 @@ namespace YifyCommon.Migrations
                     b.ToTable("INSTANCE_LOGS");
                 });
 
-            modelBuilder.Entity("YifyFileDownloader.Models.DataModels.MovieDetails", b =>
+            modelBuilder.Entity("YifyCommon.Models.DataModels.MovieDetails", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -213,6 +213,8 @@ namespace YifyCommon.Migrations
 
                     b.HasIndex("Genres");
 
+                    b.HasIndex("ImdbCode");
+
                     b.HasIndex("IsActive");
 
                     b.HasIndex("Language");
@@ -227,10 +229,12 @@ namespace YifyCommon.Migrations
 
                     b.HasIndex("Year");
 
+                    b.HasIndex("DeletedAt", "IsActive", "Id");
+
                     b.ToTable("MOVIE_DETAILS");
                 });
 
-            modelBuilder.Entity("YifyFileDownloader.Models.DataModels.TorrentDetails", b =>
+            modelBuilder.Entity("YifyCommon.Models.DataModels.TorrentDetails", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -244,6 +248,12 @@ namespace YifyCommon.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("TEXT")
                         .HasColumnName("DELETED_AT");
+
+                    b.Property<bool>("DeletedByMovie")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false)
+                        .HasColumnName("DELETED_BY_MOVIE");
 
                     b.Property<string>("Hash")
                         .IsRequired()
@@ -290,6 +300,8 @@ namespace YifyCommon.Migrations
 
                     b.HasIndex("DeletedAt");
 
+                    b.HasIndex("Hash");
+
                     b.HasIndex("IsActive");
 
                     b.HasIndex("MovieId");
@@ -298,21 +310,26 @@ namespace YifyCommon.Migrations
 
                     b.HasIndex("Type");
 
-                    b.ToTable("TORRENT_DETAILS");
+                    b.HasIndex("MovieId", "DeletedAt", "IsActive", "Id");
+
+                    b.ToTable("TORRENT_DETAILS", t =>
+                        {
+                            t.HasCheckConstraint("CK_TORRENT_DETAILS_CASCADE_DELETE", "DELETED_BY_MOVIE = 0 OR DELETED_AT IS NOT NULL");
+                        });
                 });
 
-            modelBuilder.Entity("YifyFileDownloader.Models.DataModels.TorrentDetails", b =>
+            modelBuilder.Entity("YifyCommon.Models.DataModels.TorrentDetails", b =>
                 {
-                    b.HasOne("YifyFileDownloader.Models.DataModels.MovieDetails", "MovieDetails")
+                    b.HasOne("YifyCommon.Models.DataModels.MovieDetails", "MovieDetails")
                         .WithMany("Torrents")
                         .HasForeignKey("MovieId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("MovieDetails");
                 });
 
-            modelBuilder.Entity("YifyFileDownloader.Models.DataModels.MovieDetails", b =>
+            modelBuilder.Entity("YifyCommon.Models.DataModels.MovieDetails", b =>
                 {
                     b.Navigation("Torrents");
                 });
