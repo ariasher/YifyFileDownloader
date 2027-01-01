@@ -18,6 +18,8 @@ namespace YifyApi.Extensions
             service.AddSingleton<IExternalMetadataClientFactory, ExternalMetadataClientFactory>();
             service.AddScoped<ICollectionPageSink, SqliteCollectionPageSink>();
             service.AddScoped<ICollectionExecutionLock, SqliteFileExecutionLock>();
+            service.AddScoped<ICollectionExecutionJournal, CollectionExecutionJournal>();
+            service.AddScoped<CollectionExecutionJournal>();
             service.AddScoped<CollectionOrchestrator>();
             service.AddScoped(typeof(IRepository<>), typeof(Repository<>));
             service.AddScoped(typeof(IRepositoryAsync<>), typeof(RepositoryAsync<>));

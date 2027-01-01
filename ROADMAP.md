@@ -31,7 +31,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 - [x] 3.3 Configurable file-only Serilog logging; retention and paths (CI 53196265271 passed all 108 tests; 62 warnings, 0 errors).
 - [x] 3.4 Extract collection orchestration and external client from WinForms; configurable certificate validation, no automatic retry upon external API failure (CI 53197329145 passed all 118 tests; 42 warnings, 0 errors).
 - [x] 3.5 Establish external metadata mapping and execution boundary rules; preserve duplicates for manual review and never silently truncate data (CI 53198139200 passed all 123 tests; 42 warnings, 0 errors).
-- [ ] 3.6 Cross-process execution lock shared by WinForms and Quartz.
+- [x] 3.6 Cross-process execution lock shared by WinForms and Quartz (CI 53198837202 passed all 127 tests; 42 warnings, 0 errors, including Windows child-process crash recovery).
 - [ ] 3.7 Cancellation and checkpoint management; define pause/resume and recovery semantics.
 
 ## Phase 4 — Background jobs
@@ -78,7 +78,7 @@ Updated: 2027-01-02. Work one task at a time. The numbering order is the preferr
 
 ## Progress and task checklist
 
-Current task: **3.6 — Cross-process execution coordination**. Task 3.5 verified in [CI 53198139200](https://github.com/ariasher/YifyFileDownloader/actions/runs/53198139200) (123 passed). Task 3.6 source/tests pending CI: per-database exclusive OS file lock, busy/no-external-call outcome, ownership release on failure/cancellation/process termination and transitional desktop lock integration.
+Current task: **3.7 — Cancellation and durable execution checkpoints**. Task 3.6 verified in [CI 53198837202](https://github.com/ariasher/YifyFileDownloader/actions/runs/53198837202) (127 passed). Task 3.7 source/migration/tests pending CI: durable execution record with immutable settings, atomic page counters/next-page checkpoint, cooperative pause/resume/stop, exclusive lock through finalization and explicit interrupted-run recovery.
 
 For each task:
 1. Read current feature HEAD and applicable instructions; review scope and resolve and document in-scope design decisions; request only necessary missing external inputs.

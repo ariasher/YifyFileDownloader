@@ -110,13 +110,21 @@ public sealed class ExternalMetadataCollectionTests : IDisposable
         }
     }
 
+    private sealed class Journal : ICollectionExecutionJournal
+    {
+        public Task<ExecutionCheckpoint> BeginAsync(SettingsSnapshot? snapshot, CollectionSource source, Guid? resumeId, CancellationToken token)
+            => Task.FromResult(new ExecutionCheckpoint(Guid.NewGuid(), source, DateTime.UtcNow, snapshot!, snapshot!.Settings.Collection.StartPage, 0, 0, 0, true));
+        public Task SetPausedAsync(Guid id, bool paused, CancellationToken token) => Task.CompletedTask;
+        public Task FinishAsync(Guid id, CollectionOutcome outcome, string? error) => Task.CompletedTask;
+    }
+
     private sealed class Sink(Action? afterCommit = null) : ICollectionPageSink
     {
         public List<int> CommittedPages { get; } = [];
         public List<int?> MovieIds { get; } = [];
 
         public Task<PageCommitResult> CommitAsync(ExternalMoviePage page, CollectionSettings settings,
-            DateTime runStartedAt, CancellationToken token)
+            DateTime runStartedAt, CancellationToken token, Guid? executionId = null)
         {
             token.ThrowIfCancellationRequested();
             CommittedPages.Add(page.Page);
@@ -136,7 +144,7 @@ public sealed class ExternalMetadataCollectionTests : IDisposable
     {
         using var handler = new Handler(call => call == 1 ? Response(1, 3, 100, 100) : Response(2, 3, 100));
         var sink = new Sink();
-        var result = await new CollectionOrchestrator(new Factory(handler), sink, new FixtureLock())
+        var result = await new CollectionOrchestrator(new Factory(handler), sink, new FixtureLock(), new Journal())
             .RunAsync(Snapshot(), FileLogStream.ApiCollection);
         Assert.Equal(CollectionOutcome.Completed, result.Outcome);
         Assert.Equal(new[] { 1, 2 }, sink.CommittedPages);
@@ -153,7 +161,7 @@ public sealed class ExternalMetadataCollectionTests : IDisposable
         using var handler = new Handler(call => call == 1 ? Response(1, 3, 100, 101) : new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
         var sink = new Sink();
         var executionLock = new FixtureLock();
-        var result = await new CollectionOrchestrator(new Factory(handler), sink, executionLock)
+        var result = await new CollectionOrchestrator(new Factory(handler), sink, executionLock, new Journal())
             .RunAsync(Snapshot(), FileLogStream.ApiCollection);
         Assert.Equal(CollectionOutcome.Failed, result.Outcome);
         Assert.Equal(1, executionLock.Releases);
@@ -170,7 +178,7 @@ public sealed class ExternalMetadataCollectionTests : IDisposable
         using var handler = new Handler(_ => Response(1, 3, 100, 101));
         var sink = new Sink(cancellation.Cancel);
         var executionLock = new FixtureLock();
-        var result = await new CollectionOrchestrator(new Factory(handler), sink, executionLock)
+        var result = await new CollectionOrchestrator(new Factory(handler), sink, executionLock, new Journal())
             .RunAsync(Snapshot(), FileLogStream.DesktopCollection, token: cancellation.Token);
         Assert.Equal(CollectionOutcome.Cancelled, result.Outcome);
         Assert.Equal(1, executionLock.Releases);
@@ -184,7 +192,7 @@ public sealed class ExternalMetadataCollectionTests : IDisposable
     {
         using var handler = new Handler(_ => Response(1, 0));
         var sink = new Sink();
-        var result = await new CollectionOrchestrator(new Factory(handler), sink, new FixtureLock())
+        var result = await new CollectionOrchestrator(new Factory(handler), sink, new FixtureLock(), new Journal())
             .RunAsync(Snapshot(), FileLogStream.ApiCollection);
         Assert.Equal(CollectionOutcome.Completed, result.Outcome);
         Assert.Equal(0L, result.MoviesCommitted);
@@ -196,7 +204,7 @@ public sealed class ExternalMetadataCollectionTests : IDisposable
     {
         using var handler = new Handler(_ => throw new InvalidOperationException("Must not fetch when locked."));
         var sink = new Sink();
-        var result = await new CollectionOrchestrator(new Factory(handler), sink, new FixtureLock(busy: true))
+        var result = await new CollectionOrchestrator(new Factory(handler), sink, new FixtureLock(busy: true), new Journal())
             .RunAsync(Snapshot(), FileLogStream.ApiCollection);
         Assert.Equal(CollectionOutcome.Busy, result.Outcome);
         Assert.Equal(0L, result.PagesCommitted);

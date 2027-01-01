@@ -43,6 +43,14 @@ public class YTSDbContext : DbContext
         settings.Property(row => row.Revision).HasColumnName("REVISION").IsConcurrencyToken();
         settings.Property(row => row.UpdatedAt).HasColumnName("UPDATED_AT");
         settings.Property(row => row.Payload).HasColumnName("PAYLOAD").IsRequired();
+
+        modelBuilder.Entity<CollectionExecutionRow>().ToTable(table =>
+        {
+            table.HasCheckConstraint("CK_COLLECTION_EXECUTION_COUNTERS",
+                "NEXT_PAGE >= 1 AND PAGES_COMMITTED >= 0 AND MOVIES_COMMITTED >= 0 AND TORRENTS_COMMITTED >= 0");
+            table.HasCheckConstraint("CK_COLLECTION_EXECUTION_STATE", "STATE BETWEEN 0 AND 5");
+            table.HasCheckConstraint("CK_COLLECTION_EXECUTION_SOURCE", "SOURCE BETWEEN 0 AND 2");
+        });
     }
 
     // Movie/torrent data must be removed logically through lifecycle services.
@@ -71,6 +79,7 @@ public class YTSDbContext : DbContext
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
+    public DbSet<CollectionExecutionRow> CollectionExecutions { get; set; }
     public DbSet<ApplicationSettingsRow> ApplicationSettings { get; set; }
     public DbSet<API> APIs { get; set; }
     public DbSet<MovieDetails> MovieDetails { get; set; }

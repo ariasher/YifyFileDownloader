@@ -112,6 +112,87 @@ namespace YifyCommon.Migrations
                         });
                 });
 
+            modelBuilder.Entity("YifyCommon.Models.DataModels.CollectionExecutionRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedNever()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("ID");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("ERROR");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("FINISHED_AT");
+
+                    b.Property<bool>("HasMore")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("HAS_MORE");
+
+                    b.Property<long>("MoviesCommitted")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("MOVIES_COMMITTED");
+
+                    b.Property<long>("NextPage")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("NEXT_PAGE");
+
+                    b.Property<long>("PagesCommitted")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("PAGES_COMMITTED");
+
+                    b.Property<string>("SettingsJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("SETTINGS_JSON");
+
+                    b.Property<long>("SettingsRevision")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("SETTINGS_REVISION");
+
+                    b.Property<int>("SettingsSchemaVersion")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("SETTINGS_SCHEMA_VERSION");
+
+                    b.Property<DateTime?>("SettingsUpdatedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("SETTINGS_UPDATED_AT");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("SOURCE");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("STARTED_AT");
+
+                    b.Property<int>("State")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("STATE");
+
+                    b.Property<long>("TorrentsCommitted")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("TORRENTS_COMMITTED");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("UPDATED_AT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("State", "StartedAt");
+
+                    b.ToTable("COLLECTION_EXECUTION", t =>
+                        {
+                            t.HasCheckConstraint("CK_COLLECTION_EXECUTION_COUNTERS", "NEXT_PAGE >= 1 AND PAGES_COMMITTED >= 0 AND MOVIES_COMMITTED >= 0 AND TORRENTS_COMMITTED >= 0");
+                            t.HasCheckConstraint("CK_COLLECTION_EXECUTION_SOURCE", "SOURCE BETWEEN 0 AND 2");
+                            t.HasCheckConstraint("CK_COLLECTION_EXECUTION_STATE", "STATE BETWEEN 0 AND 5");
+                        });
+                });
+
             modelBuilder.Entity("YifyCommon.Models.DataModels.InstanceLogs", b =>
                 {
                     b.Property<long>("Id")
